@@ -6,7 +6,7 @@
     REMEMBER: 'of_wb_remember',
     SIDEBAR_W: 'of_wb_sidebar_w',
     PANE_RATIO: 'of_wb_pane_ratio',
-    SPLIT_DIR: 'of_wb_split_dir',
+    SPLIT_DIR: 'of_wb_split_dir_v2',
     SIDEBAR_COLLAPSED: 'of_wb_sidebar_collapsed',
     CUSTOM_EPS: 'of_wb_custom_endpoints_v1'
   };
