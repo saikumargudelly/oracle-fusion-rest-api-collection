@@ -145,18 +145,31 @@ html, body {
 .conn-drawer {
   background: var(--surface);
   border-bottom: 1px solid var(--border);
-  padding: 14px 16px;
+  padding: 10px 14px;
 }
 
-.conn-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 10px 12px;
-  align-items: end;
+.conn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  align-items: flex-end;
 }
 
-.field-wide {
-  grid-column: span 2;
+.field-url { flex: 1.8; min-width: 220px; }
+.field-sm { width: 110px; }
+.field-xs { width: 54px; }
+
+.pw-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.conn-inline-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 2px;
 }
 
 .auth-fields {
@@ -735,8 +748,25 @@ input:focus, textarea:focus {
   padding: 12px;
 }
 
-.tab-panel { display: none; height: 100%; }
-.tab-panel.active { display: flex; flex-direction: column; }
+.res-tab-btn {
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text-muted);
+  padding: 6px 10px;
+  font-size: 12px;
+  font-family: var(--font-sans);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.res-tab-btn:hover { color: var(--text); }
+.res-tab-btn.active { color: var(--text); border-bottom-color: var(--accent); }
+
+.res-tab-panel { display: none; height: 100%; }
+.res-tab-panel.active { display: block; }
 
 .kv-list {
   display: flex;

@@ -34,7 +34,7 @@
     bodyText: '',
     lastResponseText: '',
     codeLang: 'curl',
-    splitDir: 'horizontal'
+    splitDir: 'vertical'
   };
 
   const $ = (id) => document.getElementById(id);
@@ -55,6 +55,7 @@
     bearerFields: $('bearer-fields'),
     inputUsername: $('input-username'),
     inputPassword: $('input-password'),
+    btnTogglePw: $('btn-toggle-pw'),
     inputBearer: $('input-bearer'),
     inputVersion: $('input-version'),
     inputFwVersion: $('input-fw-version'),
@@ -109,6 +110,8 @@
     btnCorsCopyCurl: $('btn-cors-copy-curl'),
     responseEmpty: $('response-empty'),
     responseViewer: $('response-viewer'),
+    badgeResHeaders: $('badge-res-headers'),
+    resHeadersList: $('res-headers-list'),
     codeDrawer: $('code-drawer'),
     btnCopyCode: $('btn-copy-code'),
     btnCloseCode: $('btn-close-code'),
@@ -411,7 +414,7 @@
       const headerBtn = document.createElement('button');
       headerBtn.type = 'button';
       headerBtn.className = 'cat-header';
-      headerBtn.innerHTML = `<span>${escapeHtml(catName)}</span><span class="cat-count">${eps.length}</span>`;
+      headerBtn.innerHTML = `<span>&#9656; ${escapeHtml(catName)}</span><span class="cat-count">${eps.length}</span>`;
 
       const itemsWrap = document.createElement('div');
       itemsWrap.className = 'cat-items';
@@ -676,6 +679,13 @@
       els.responseEmpty.classList.add('hidden');
       els.responseViewer.classList.remove('hidden');
       els.responseViewer.innerHTML = highlightJson(text);
+
+      const resHeaders = Array.from(res.headers.entries());
+      els.badgeResHeaders.textContent = resHeaders.length;
+      els.resHeadersList.innerHTML = resHeaders.map(([k, v]) =>
+        `<div class="kv-row no-check"><input type="text" class="mono" value="${escapeHtml(k)}" readonly /><input type="text" class="mono" value="${escapeHtml(v)}" readonly /></div>`
+      ).join('') || '<div class="muted-label">No response headers</div>';
+
       els.btnCopyRes.disabled = false;
       els.btnDownloadRes.disabled = false;
       els.connStatusDot.className = `status-dot ${res.ok ? 'status-ok' : 'status-err'}`;
@@ -748,7 +758,7 @@
     if (localStorage.getItem(STORAGE_KEYS.SIDEBAR_COLLAPSED) === 'true') {
       els.sidebar.classList.add('collapsed');
     }
-    const savedDir = localStorage.getItem(STORAGE_KEYS.SPLIT_DIR) || 'horizontal';
+    const savedDir = localStorage.getItem(STORAGE_KEYS.SPLIT_DIR) || 'vertical';
     setSplitDir(savedDir, false);
 
     let dragTarget = null;
@@ -795,7 +805,7 @@
     els.workbench.classList.toggle('split-horizontal', dir === 'horizontal');
     els.workbench.classList.toggle('split-vertical', dir === 'vertical');
     els.splitterPanes.className = `splitter ${dir === 'horizontal' ? 'splitter-v' : 'splitter-h'}`;
-    els.btnSplitToggle.textContent = dir === 'horizontal' ? 'Vertical Split' : 'Horizontal Split';
+    els.btnSplitToggle.textContent = dir === 'horizontal' ? 'Split: Vertical' : 'Split: Horizontal';
     els.requestPane.style.flex = '1';
     els.responsePane.style.flex = '1';
     if (persist) localStorage.setItem(STORAGE_KEYS.SPLIT_DIR, dir);
@@ -834,6 +844,21 @@
         saveCreds();
         renderUrlDisplay();
         renderCodeSnippet();
+      });
+    });
+
+    els.btnTogglePw.addEventListener('click', () => {
+      const isPw = els.inputPassword.type === 'password';
+      els.inputPassword.type = isPw ? 'text' : 'password';
+      els.btnTogglePw.textContent = isPw ? 'Hide' : 'Show';
+    });
+
+    document.querySelectorAll('.res-tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.res-tab-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.res-tab-panel').forEach((p) => p.classList.remove('active'));
+        btn.classList.add('active');
+        $(`res-tab-${btn.dataset.resTab}`).classList.add('active');
       });
     });
 

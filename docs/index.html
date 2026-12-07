@@ -14,13 +14,10 @@
 
   <header class="header">
     <div class="header-left">
-      <button id="sidebar-toggle" class="icon-btn" title="Toggle Sidebar ([)" aria-label="Toggle Sidebar">
-        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
-          <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" />
-          <line x1="5.5" y1="2.5" x2="5.5" y2="13.5" />
-        </svg>
+      <button id="sidebar-toggle" class="btn btn-ghost btn-sm" title="Toggle Sidebar ([)" aria-label="Toggle Sidebar">
+        Sidebar <kbd class="kbd-inline">[</kbd>
       </button>
-      <span class="brand-title">Oracle Fusion REST API</span>
+      <span class="brand-title">Oracle Fusion API Workbench</span>
       <span id="version-badge" class="version-badge">26D</span>
       <span class="privacy-badge">100% Local &amp; Client-Side</span>
     </div>
@@ -39,14 +36,14 @@
   </header>
 
   <section id="conn-drawer" class="conn-drawer hidden" aria-label="Connection and Authentication">
-    <div class="conn-grid">
-      <div class="field-group field-wide">
-        <label for="input-base-url">Fusion Pod / Base URL</label>
+    <div class="conn-row">
+      <div class="field-group field-url">
+        <label for="input-base-url">Pod ID or Base URL</label>
         <input id="input-base-url" type="text" class="mono" placeholder="fa-xxxx-dev1 or https://servername.fa.us2.oraclecloud.com" autocomplete="off" spellcheck="false" />
       </div>
 
       <div class="field-group">
-        <label>Auth Mode</label>
+        <label>Auth</label>
         <div class="segmented" role="group" aria-label="Authentication Mode">
           <button id="auth-mode-basic" type="button" class="seg-btn active" data-auth="basic">Basic</button>
           <button id="auth-mode-bearer" type="button" class="seg-btn" data-auth="bearer">Bearer</button>
@@ -60,49 +57,48 @@
         </div>
         <div class="field-group">
           <label for="input-password">Password</label>
-          <input id="input-password" type="password" class="mono" placeholder="••••••••" autocomplete="off" />
+          <div class="pw-wrap">
+            <input id="input-password" type="password" class="mono" placeholder="••••••••" autocomplete="off" />
+            <button id="btn-toggle-pw" type="button" class="btn btn-ghost btn-sm">Show</button>
+          </div>
         </div>
       </div>
 
       <div id="bearer-fields" class="auth-fields hidden">
-        <div class="field-group field-wide">
+        <div class="field-group field-url">
           <label for="input-bearer">IDCS / OAuth2 Bearer Token</label>
           <input id="input-bearer" type="password" class="mono" placeholder="eyJhbGciOi..." autocomplete="off" />
         </div>
       </div>
 
-      <div class="field-group">
-        <label for="input-version">REST Version (&#123;&#123;version&#125;&#125;)</label>
+      <div class="field-group field-sm">
+        <label for="input-version">Version</label>
         <input id="input-version" type="text" class="mono" value="11.13.18.05" />
       </div>
 
-      <div class="field-group">
-        <label for="input-fw-version">Framework Version</label>
+      <div class="field-group field-xs">
+        <label for="input-fw-version">FW</label>
         <input id="input-fw-version" type="text" class="mono" value="4" />
       </div>
 
-      <div class="field-group field-wide">
-        <label for="input-proxy-url">Local CORS Proxy URL (optional)</label>
+      <div class="field-group field-sm">
+        <label for="input-proxy-url">Proxy</label>
         <input id="input-proxy-url" type="text" class="mono" placeholder="http://localhost:8010/proxy" autocomplete="off" spellcheck="false" />
       </div>
-    </div>
 
-    <div class="conn-actions">
-      <div class="conn-actions-left">
+      <div class="conn-inline-actions">
+        <button id="btn-test-conn" type="button" class="btn btn-secondary btn-sm">Test</button>
         <label class="checkbox-label">
           <input id="chk-remember" type="checkbox" />
           <span>Remember locally (<code>localStorage</code>)</span>
         </label>
-        <button id="btn-clear-creds" type="button" class="btn btn-ghost">Clear</button>
-      </div>
-      <div class="conn-actions-right">
+        <button id="btn-clear-creds" type="button" class="btn btn-ghost btn-sm">Clear</button>
         <span id="test-conn-result" class="mono test-result"></span>
-        <button id="btn-test-conn" type="button" class="btn btn-secondary">Test</button>
       </div>
     </div>
   </section>
 
-  <main id="workbench" class="workbench split-horizontal">
+  <main id="workbench" class="workbench split-vertical">
     <aside id="sidebar" class="sidebar">
       <div class="sidebar-top">
         <div class="search-row">
@@ -196,11 +192,16 @@
           </div>
           <div class="pane-header-right">
             <button id="btn-split-toggle" type="button" class="btn btn-ghost btn-sm" title="Toggle Horizontal / Vertical Split">
-              Vertical Split
+              Split: Horizontal
             </button>
             <button id="btn-copy-res" type="button" class="btn btn-ghost btn-sm" disabled>Copy</button>
-            <button id="btn-download-res" type="button" class="btn btn-ghost btn-sm" disabled>Download</button>
+            <button id="btn-download-res" type="button" class="btn btn-ghost btn-sm" disabled>Download JSON</button>
           </div>
+        </div>
+
+        <div class="tabs-bar res-tabs-bar" role="tablist">
+          <button class="res-tab-btn active" data-res-tab="body" role="tab">Body</button>
+          <button class="res-tab-btn" data-res-tab="headers" role="tab">Headers <span id="badge-res-headers" class="tab-count">0</span></button>
         </div>
 
         <div id="cors-banner" class="cors-banner hidden" role="alert">
@@ -233,10 +234,15 @@
         </div>
 
         <div id="response-body-wrap" class="response-body-wrap">
-          <div id="response-empty" class="empty-state">
-            <p class="mono">Send a request to inspect the response.</p>
+          <div id="res-tab-body" class="res-tab-panel active">
+            <div id="response-empty" class="empty-state">
+              <p class="mono">Send a request to view the response.</p>
+            </div>
+            <pre id="response-viewer" class="json-viewer mono hidden"></pre>
           </div>
-          <pre id="response-viewer" class="json-viewer mono hidden"></pre>
+          <div id="res-tab-headers" class="res-tab-panel">
+            <div id="res-headers-list" class="kv-list"></div>
+          </div>
         </div>
       </div>
     </section>
