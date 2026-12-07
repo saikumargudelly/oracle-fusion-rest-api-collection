@@ -7,13 +7,19 @@
 
 Production-aligned Postman collection providing 100% complete coverage (485 endpoints across 61 resource categories) for Oracle Fusion Cloud Applications Common Features Update **26D** (Release 26D).
 
-> **[Open Live API Workbench](https://saikumargudelly.github.io/oracle-fusion-rest-api-collection/)** — Zero-backend, 100% client-side REST API explorer & runner hosted on GitHub Pages. Use your Fusion Pod URL (`fa-xxxx-dev1` or full URL), Basic/Bearer auth, or a local CORS proxy (`npx local-cors-proxy --proxyUrl <baseUrl> --port 8010`).
+---
+
+## Live API Workbench
+
+[![Open Live API Workbench](https://img.shields.io/badge/Open_Live-API_Workbench-3B82F6?style=for-the-badge)](https://saikumargudelly.github.io/oracle-fusion-rest-api-collection/)
+
+- **100% Local & Client-Side:** Your Base URL, credentials, custom endpoints, and request history stay in your browser (`sessionStorage` by default, or optional `localStorage`).
+- **Direct vs. Local Proxy Mode:** Calls your Fusion Cloud pod directly via `fetch()`. If your browser blocks CORS, click **Set Proxy & Retry** in the inline banner after running `npx local-cors-proxy --proxyUrl <YOUR_BASE_URL> --port 8010`.
 
 ---
 
-## Downloads & Live Workbench
+## Downloads
 
-[![Open Live API Workbench](https://img.shields.io/badge/Open_Live-API_Workbench-0A85EA?style=for-the-badge)](https://saikumargudelly.github.io/oracle-fusion-rest-api-collection/)
 [![Download Collection](https://img.shields.io/badge/Download-Postman_Collection-FF6C37?style=for-the-badge&logo=postman&logoColor=white)](https://github.com/saikumargudelly/oracle-fusion-rest-api-collection/releases/latest/download/oracle-fusion.postman_collection.json)
 [![Download Environment](https://img.shields.io/badge/Download-Environment_Template-007ACC?style=for-the-badge&logo=postman&logoColor=white)](https://github.com/saikumargudelly/oracle-fusion-rest-api-collection/releases/latest/download/oracle-fusion.postman_environment.json)
 
