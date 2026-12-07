@@ -1055,9 +1055,13 @@
       });
     });
 
+    const EYE_OPEN = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8s-2.5 4.5-6.5 4.5S1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></svg>';
+    const EYE_OFF = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8s-2.5 4.5-6.5 4.5S1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/><line x1="2" y1="14" x2="14" y2="2"/></svg>';
+
     els.btnTogglePw.addEventListener('click', () => {
       const isPw = els.inputPassword.type === 'password';
       els.inputPassword.type = isPw ? 'text' : 'password';
+      els.btnTogglePw.innerHTML = isPw ? EYE_OFF : EYE_OPEN;
       els.btnTogglePw.setAttribute('aria-pressed', String(isPw));
     });
 
