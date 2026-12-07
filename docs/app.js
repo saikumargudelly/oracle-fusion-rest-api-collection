@@ -93,7 +93,6 @@
     reqUrlDisplay: $('req-url-display'),
     reqUrlInput: $('req-url-input'),
     btnSend: $('btn-send'),
-    btnCloneEp: $('btn-clone-ep'),
     btnCodeDrawer: $('btn-code-drawer'),
     reqMetaBar: $('req-meta-bar'),
     reqTitle: $('req-title'),
@@ -633,7 +632,6 @@
     els.reqTitle.textContent = ep.name;
     els.reqCategory.textContent = ep.category;
     els.btnSend.disabled = false;
-    els.btnCloneEp.disabled = false;
     els.btnCodeDrawer.disabled = false;
 
     // Extract path params (:param and {{param}} excluding baseUrl/version)
@@ -1064,7 +1062,6 @@
 
     els.btnTestConn.addEventListener('click', testConnection);
     els.btnNewEp.addEventListener('click', createEmptyEndpoint);
-    els.btnCloneEp.addEventListener('click', () => cloneEndpoint(state.activeEndpoint));
     els.btnDeleteEp.addEventListener('click', () => deleteCustomEndpoint(state.activeEndpoint));
 
     els.reqMethodSelect.addEventListener('change', () => {

@@ -469,8 +469,14 @@ input:focus, textarea:focus {
 
 .cat-count {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-muted);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.cat-header:hover .cat-count {
+  opacity: 0.45;
 }
 
 .cat-items {
