@@ -1,0 +1,51 @@
+name: Release Postman Collection
+
+on:
+  push:
+    tags:
+      - '2[0-9][A-D]*'
+      - 'v2[0-9][A-D]*'
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Postman JSON files
+        run: |
+          for file in oracle-fusion.postman_collection.json oracle-fusion.postman_environment.json; do
+            echo "Validating $file..."
+            jq empty "$file"
+          done
+
+      - name: Resolve changelog
+        id: changelog
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          TAG_NO_V="${TAG#v}"
+          if [ -f "CHANGELOG_${TAG}.md" ]; then
+            echo "body_path=CHANGELOG_${TAG}.md" >> "$GITHUB_OUTPUT"
+            echo "generate_notes=false" >> "$GITHUB_OUTPUT"
+          elif [ -f "CHANGELOG_${TAG_NO_V}.md" ]; then
+            echo "body_path=CHANGELOG_${TAG_NO_V}.md" >> "$GITHUB_OUTPUT"
+            echo "generate_notes=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "body_path=" >> "$GITHUB_OUTPUT"
+            echo "generate_notes=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          name: "Oracle Fusion Cloud REST API Collection - ${{ github.ref_name }}"
+          body_path: ${{ steps.changelog.outputs.body_path }}
+          generate_release_notes: ${{ steps.changelog.outputs.generate_notes == 'true' }}
+          files: |
+            oracle-fusion.postman_collection.json
+            oracle-fusion.postman_environment.json

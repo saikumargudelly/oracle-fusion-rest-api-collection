@@ -1,0 +1,93 @@
+name: Check Oracle Fusion Release
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  check-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Compute next Oracle quarterly release
+        id: version
+        run: |
+          LATEST_TAG=$(git tag --list 'v2[0-9][A-D]*' '2[0-9][A-D]*' --sort=-v:refname | head -n 1)
+          if [ -z "$LATEST_TAG" ]; then
+            LATEST_TAG="v26D"
+          fi
+          CURRENT="${LATEST_TAG#v}"
+          YEAR="${CURRENT:0:2}"
+          QUARTER="${CURRENT:2:1}"
+
+          case "$QUARTER" in
+            A) NEXT_QUARTER="B"; NEXT_YEAR="$YEAR" ;;
+            B) NEXT_QUARTER="C"; NEXT_YEAR="$YEAR" ;;
+            C) NEXT_QUARTER="D"; NEXT_YEAR="$YEAR" ;;
+            D) NEXT_QUARTER="A"; NEXT_YEAR=$((10#$YEAR + 1)) ;;
+            *) echo "Unexpected quarter: $QUARTER" >&2; exit 1 ;;
+          esac
+
+          NEXT_VERSION="${NEXT_YEAR}${NEXT_QUARTER}"
+          NEXT_LOWERCASE=$(echo "$NEXT_VERSION" | tr '[:upper:]' '[:lower:]')
+          echo "latest_tag=$LATEST_TAG" >> "$GITHUB_OUTPUT"
+          echo "next_version=$NEXT_VERSION" >> "$GITHUB_OUTPUT"
+          echo "next_lowercase=$NEXT_LOWERCASE" >> "$GITHUB_OUTPUT"
+          echo "Current: $CURRENT -> Next: $NEXT_VERSION ($NEXT_LOWERCASE)"
+
+      - name: Check Oracle 27A+ toc.json endpoint
+        id: check
+        run: |
+          NEXT_LOWER="${{ steps.version.outputs.next_lowercase }}"
+          TOC_URL="https://docs.oracle.com/en/cloud/saas/applications-common/${NEXT_LOWER}/farca/toc.json"
+          BASE_URL="https://docs.oracle.com/en/cloud/saas/applications-common/${NEXT_LOWER}/farca/"
+          echo "toc_url=$TOC_URL" >> "$GITHUB_OUTPUT"
+          echo "base_url=$BASE_URL" >> "$GITHUB_OUTPUT"
+
+          HTTP_CODE=$(curl -s -o toc.json -w "%{http_code}" "$TOC_URL")
+          echo "HTTP status: $HTTP_CODE"
+          if [ "$HTTP_CODE" = "200" ] && jq empty toc.json 2>/dev/null; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create GitHub Issue if not already reported
+        if: steps.check.outputs.available == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NEXT_VERSION="${{ steps.version.outputs.next_version }}"
+          TITLE="New Oracle Fusion Cloud REST API Release Detected: ${NEXT_VERSION}"
+          EXISTING=$(gh issue list --state all --search "\"${TITLE}\" in:title" --json title --jq '.[].title' | grep -Fx "$TITLE" || true)
+
+          if [ -n "$EXISTING" ]; then
+            echo "Issue already exists for ${NEXT_VERSION}: $TITLE"
+            exit 0
+          fi
+
+          gh issue create \
+            --title "$TITLE" \
+            --body "$(cat <<EOF
+          A new Oracle Fusion Cloud Applications Common Features REST API release (**${NEXT_VERSION}**) is live.
+
+          - **TOC JSON:** ${{ steps.check.outputs.toc_url }}
+          - **Documentation Base URL:** ${{ steps.check.outputs.base_url }}
+
+          ### Release Checklist
+          - [ ] Scrape and parse `${NEXT_VERSION}` REST endpoints
+          - [ ] Diff against previous release and generate `CHANGELOG_${NEXT_VERSION}.md`
+          - [ ] Update `oracle-fusion.postman_collection.json` and `README.md`
+          - [ ] Validate Postman Collection v2.1.0 schema
+          - [ ] Tag and publish `v${NEXT_VERSION}`
+          EOF
+          )"
