@@ -32,8 +32,16 @@
           <polyline points="4 6 8 10 12 6" />
         </svg>
       </button>
+      <button id="btn-proxy-toggle" class="btn btn-ghost btn-sm" type="button" title="Configure Local CORS Proxy">Proxy</button>
     </div>
   </header>
+
+  <div id="proxy-popover" class="proxy-popover hidden" aria-label="Local CORS Proxy">
+    <div class="field-group">
+      <label for="input-proxy-url">Local CORS Proxy URL</label>
+      <input id="input-proxy-url" type="text" class="mono" placeholder="http://localhost:8010/proxy" autocomplete="off" spellcheck="false" />
+    </div>
+  </div>
 
   <section id="conn-drawer" class="conn-drawer hidden" aria-label="Connection and Authentication">
     <div class="conn-row">
@@ -71,19 +79,16 @@
         </div>
       </div>
 
-      <div class="field-group field-sm">
-        <label for="input-version">Version</label>
-        <input id="input-version" type="text" class="mono" value="11.13.18.05" />
-      </div>
+      <div id="advanced-conn-fields" class="auth-fields hidden">
+        <div class="field-group field-sm">
+          <label for="input-version">Version</label>
+          <input id="input-version" type="text" class="mono" value="11.13.18.05" />
+        </div>
 
-      <div class="field-group field-xs">
-        <label for="input-fw-version">FW</label>
-        <input id="input-fw-version" type="text" class="mono" value="4" />
-      </div>
-
-      <div class="field-group field-sm">
-        <label for="input-proxy-url">Proxy</label>
-        <input id="input-proxy-url" type="text" class="mono" placeholder="http://localhost:8010/proxy" autocomplete="off" spellcheck="false" />
+        <div class="field-group field-xs">
+          <label for="input-fw-version">FW</label>
+          <input id="input-fw-version" type="text" class="mono" value="4" />
+        </div>
       </div>
 
       <div class="conn-inline-actions">
@@ -92,6 +97,7 @@
           <input id="chk-remember" type="checkbox" />
           <span>Remember locally (<code>localStorage</code>)</span>
         </label>
+        <button id="btn-advanced-conn" type="button" class="btn btn-ghost btn-sm">Advanced</button>
         <button id="btn-clear-creds" type="button" class="btn btn-ghost btn-sm">Clear</button>
         <span id="test-conn-result" class="mono test-result"></span>
       </div>

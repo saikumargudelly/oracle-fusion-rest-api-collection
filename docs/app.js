@@ -63,6 +63,10 @@
     inputVersion: $('input-version'),
     inputFwVersion: $('input-fw-version'),
     inputProxyUrl: $('input-proxy-url'),
+    btnProxyToggle: $('btn-proxy-toggle'),
+    proxyPopover: $('proxy-popover'),
+    btnAdvancedConn: $('btn-advanced-conn'),
+    advancedConnFields: $('advanced-conn-fields'),
     chkRemember: $('chk-remember'),
     btnClearCreds: $('btn-clear-creds'),
     btnTestConn: $('btn-test-conn'),
@@ -994,6 +998,14 @@
       els.connPill.setAttribute('aria-expanded', String(!hidden));
     });
 
+    els.btnProxyToggle.addEventListener('click', () => {
+      els.proxyPopover.classList.toggle('hidden');
+    });
+
+    els.btnAdvancedConn.addEventListener('click', () => {
+      els.advancedConnFields.classList.toggle('hidden');
+    });
+
     els.inputBaseUrl.addEventListener('blur', () => {
       const norm = normalizePodUrl(els.inputBaseUrl.value);
       els.inputBaseUrl.value = norm;
@@ -1219,6 +1231,7 @@
       } else if (e.key === 'Escape') {
         els.codeDrawer.classList.add('hidden');
         els.connDrawer.classList.add('hidden');
+        els.proxyPopover.classList.add('hidden');
       }
     });
   }
