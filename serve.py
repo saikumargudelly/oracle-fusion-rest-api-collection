@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Cross-platform background local launcher for the Oracle Fusion API Workbench."""
 
+import importlib
 import os
 import socket
 import subprocess
@@ -15,10 +16,54 @@ def is_listening(host: str, port: int) -> bool:
         return sock.connect_ex((host, port)) == 0
 
 
+def preflight(repo_dir: str, docs_dir: str, host: str, port: int) -> bool:
+    ok = True
+    py_ver = f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
+    if sys.version_info >= (3, 8):
+        print(f"[OK] Python Runtime: {py_ver} (>= 3.8)")
+    else:
+        print(f"[MISSING] Python Runtime: {py_ver} (requires >= 3.8)")
+        ok = False
+
+    for mod in ("http.server", "socket", "subprocess", "webbrowser", "json"):
+        try:
+            importlib.import_module(mod)
+            print(f"[OK] Stdlib module: {mod}")
+        except ImportError:
+            print(f"[MISSING] Stdlib module: {mod}")
+            ok = False
+
+    bundle_files = [
+        os.path.join(docs_dir, "index.html"),
+        os.path.join(docs_dir, "app.js"),
+        os.path.join(docs_dir, "styles.css"),
+        os.path.join(repo_dir, "oracle-fusion.postman_collection.json"),
+    ]
+    for path in bundle_files:
+        if os.path.isfile(path) and os.path.getsize(path) > 0:
+            print(f"[OK] Bundle file: {os.path.relpath(path, repo_dir)}")
+        else:
+            print(f"[MISSING] Bundle file: {os.path.relpath(path, repo_dir)}")
+            ok = False
+
+    if is_listening(host, port):
+        print(f"[OK] Loopback port {host}:{port} already active")
+    else:
+        print(f"[OK] Loopback port {host}:{port} is free")
+
+    return ok
+
+
 def main() -> None:
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8080
     host = "127.0.0.1"
-    docs_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs")
+    repo_dir = os.path.dirname(os.path.abspath(__file__))
+    docs_dir = os.path.join(repo_dir, "docs")
+
+    if not preflight(repo_dir, docs_dir, host, port):
+        sys.exit(1)
+
+    print(f"[READY] Everything is set — launching http://localhost:{port}")
 
     if not is_listening(host, port):
         cmd = [
