@@ -32,7 +32,7 @@
           <polyline points="4 6 8 10 12 6" />
         </svg>
       </button>
-      <button id="btn-proxy-toggle" class="btn btn-ghost btn-sm" type="button" title="Configure Local CORS Proxy">Proxy</button>
+      <button id="btn-proxy-toggle" class="btn btn-ghost" type="button" title="Configure Local CORS Proxy">Proxy</button>
     </div>
   </header>
 
@@ -46,11 +46,11 @@
   <section id="conn-drawer" class="conn-drawer hidden" aria-label="Connection and Authentication">
     <div class="conn-row">
       <div class="field-group field-url">
-        <label for="input-base-url">Pod ID or Base URL</label>
-        <input id="input-base-url" type="text" class="mono" placeholder="fa-xxxx-dev1 or https://servername.fa.us2.oraclecloud.com" autocomplete="off" spellcheck="false" />
+        <label for="input-base-url">Base URL</label>
+        <input id="input-base-url" type="text" class="mono" placeholder="fa-xxxx-dev1 or https://pod.fa.ocs.oraclecloud.com" autocomplete="off" spellcheck="false" />
       </div>
 
-      <div class="field-group">
+      <div class="field-group field-auth">
         <label>Auth</label>
         <div class="segmented" role="group" aria-label="Authentication Mode">
           <button id="auth-mode-basic" type="button" class="seg-btn active" data-auth="basic">Basic</button>
@@ -59,23 +59,23 @@
       </div>
 
       <div id="basic-fields" class="auth-fields">
-        <div class="field-group">
+        <div class="field-group field-user">
           <label for="input-username">Username</label>
-          <input id="input-username" type="text" class="mono" placeholder="fusion_api_user" autocomplete="off" />
+          <input id="input-username" type="text" class="mono" placeholder="Username" autocomplete="off" />
         </div>
-        <div class="field-group">
+        <div class="field-group field-pw">
           <label for="input-password">Password</label>
           <div class="pw-wrap">
-            <input id="input-password" type="password" class="mono" placeholder="••••••••" autocomplete="off" />
-            <button id="btn-toggle-pw" type="button" class="btn btn-ghost btn-sm">Show</button>
+            <input id="input-password" type="password" class="mono" placeholder="Password" autocomplete="off" />
+            <button id="btn-toggle-pw" type="button" class="btn btn-ghost">Show</button>
           </div>
         </div>
       </div>
 
       <div id="bearer-fields" class="auth-fields hidden">
-        <div class="field-group field-url">
-          <label for="input-bearer">IDCS / OAuth2 Bearer Token</label>
-          <input id="input-bearer" type="password" class="mono" placeholder="eyJhbGciOi..." autocomplete="off" />
+        <div class="field-group field-token">
+          <label for="input-bearer">Token</label>
+          <input id="input-bearer" type="password" class="mono" placeholder="Paste Bearer token" autocomplete="off" />
         </div>
       </div>
 
@@ -92,13 +92,13 @@
       </div>
 
       <div class="conn-inline-actions">
-        <button id="btn-test-conn" type="button" class="btn btn-secondary btn-sm">Test</button>
+        <button id="btn-advanced-conn" type="button" class="btn btn-secondary">Advanced</button>
+        <button id="btn-test-conn" type="button" class="btn btn-secondary">Test</button>
         <label class="checkbox-label">
           <input id="chk-remember" type="checkbox" />
-          <span>Remember locally (<code>localStorage</code>)</span>
+          <span>Remember</span>
         </label>
-        <button id="btn-advanced-conn" type="button" class="btn btn-ghost btn-sm">Advanced</button>
-        <button id="btn-clear-creds" type="button" class="btn btn-ghost btn-sm">Clear</button>
+        <button id="btn-clear-creds" type="button" class="btn btn-ghost">Clear</button>
         <span id="test-conn-result" class="mono test-result"></span>
       </div>
     </div>
@@ -116,7 +116,7 @@
             <input id="sidebar-search" type="text" placeholder="Filter endpoints, paths, methods..." autocomplete="off" spellcheck="false" />
             <kbd class="kbd-hint">/</kbd>
           </div>
-          <button id="btn-new-ep" type="button" class="btn btn-secondary btn-sm" title="New Request (Alt+N)">+ New</button>
+          <button id="btn-new-ep" type="button" class="btn btn-secondary" title="New Request (Alt+N)">+ New</button>
         </div>
         <div class="sidebar-meta">
           <span id="endpoint-count" class="mono">0 endpoints</span>
@@ -169,7 +169,7 @@
           <button class="tab-btn active" data-tab="path" role="tab">Path Params <span id="badge-path" class="tab-count">0</span></button>
           <button class="tab-btn" data-tab="query" role="tab">Query Params <span id="badge-query" class="tab-count">0</span></button>
           <button class="tab-btn" data-tab="headers" role="tab">Headers <span id="badge-headers" class="tab-count">0</span></button>
-          <button class="tab-btn" data-tab="body" role="tab">JSON Body</button>
+          <button class="tab-btn" data-tab="body" role="tab">Body</button>
           <button class="tab-btn" data-tab="docs" role="tab">Docs</button>
         </div>
 
@@ -215,7 +215,7 @@
               Split: Horizontal
             </button>
             <button id="btn-copy-res" type="button" class="btn btn-ghost btn-sm" disabled>Copy</button>
-            <button id="btn-download-res" type="button" class="btn btn-ghost btn-sm" disabled>Download JSON</button>
+            <button id="btn-download-res" type="button" class="btn btn-ghost btn-sm" disabled>Download</button>
           </div>
         </div>
 
