@@ -77,6 +77,7 @@ jobs:
 
           gh issue create \
             --title "$TITLE" \
+            --assignee "saikumargudelly" \
             --body "$(cat <<EOF
           A new Oracle Fusion Cloud Applications Common Features REST API release (**${NEXT_VERSION}**) is live.
 
