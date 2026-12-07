@@ -11,8 +11,9 @@ Production-aligned Postman collection providing 100% complete coverage (485 endp
 
 ---
 
-## Downloads
+## Downloads & Live Workbench
 
+[![Open Live API Workbench](https://img.shields.io/badge/Open_Live-API_Workbench-0A85EA?style=for-the-badge)](https://saikumargudelly.github.io/oracle-fusion-rest-api-collection/)
 [![Download Collection](https://img.shields.io/badge/Download-Postman_Collection-FF6C37?style=for-the-badge&logo=postman&logoColor=white)](https://github.com/saikumargudelly/oracle-fusion-rest-api-collection/releases/latest/download/oracle-fusion.postman_collection.json)
 [![Download Environment](https://img.shields.io/badge/Download-Environment_Template-007ACC?style=for-the-badge&logo=postman&logoColor=white)](https://github.com/saikumargudelly/oracle-fusion-rest-api-collection/releases/latest/download/oracle-fusion.postman_environment.json)
 
