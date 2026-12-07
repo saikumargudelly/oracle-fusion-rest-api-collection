@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "4e8c9d7a-26c0-4f8a-9b1e-0f1a2b3c4d5e",
-    "name": "Oracle Fusion Cloud Applications Common Features (26C) - REST API",
-    "description": "Complete Postman Collection (v2.1.0) containing all 485 REST API endpoints across 132 resource categories from the Oracle Fusion Cloud Applications Common Features (Release 26C) documentation.\n\n**Source Documentation:** [All REST Endpoints - Oracle Applications Common 26C](https://docs.oracle.com/en/cloud/saas/applications-common/26c/farca/rest-endpoints.html)\n\n### Configuration Variables\n- `baseUrl`: Your Oracle Fusion Cloud host URL (e.g., `https://servername.fa.us2.oraclecloud.com`)\n- `username` / `password`: Credentials for HTTP Basic Authentication\n- `bearerToken`: OAuth 2.0 / JWT Bearer token (if using Bearer authentication)\n- `restFrameworkVersion`: Oracle ADF REST Framework version header (default: `4`)",
+    "name": "Oracle Fusion Cloud Applications Common Features (26D) - REST API",
+    "description": "Complete Postman Collection (v2.1.0) containing all 485 REST API endpoints across 132 resource categories from the Oracle Fusion Cloud Applications Common Features (Release 26D) documentation.\n\n**Source Documentation:** [All REST Endpoints - Oracle Applications Common 26D](https://docs.oracle.com/en/cloud/saas/applications-common/26d/farca/rest-endpoints.html)\n\n### Configuration Variables\n- `baseUrl`: Your Oracle Fusion Cloud host URL (e.g., `https://servername.fa.us2.oraclecloud.com`)\n- `username` / `password`: Credentials for HTTP Basic Authentication\n- `bearerToken`: OAuth 2.0 / JWT Bearer token (if using Bearer authentication)\n- `restFrameworkVersion`: Oracle ADF REST Framework version header (default: `4`)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {

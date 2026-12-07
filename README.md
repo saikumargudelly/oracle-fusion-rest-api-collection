@@ -1,11 +1,11 @@
 # Oracle Fusion Cloud Applications Common Features REST API Collection
 
-[![Release](https://img.shields.io/badge/Release-26C-0A85EA?style=flat-square)](https://github.com/saikumargudelly/oracle-fusion-rest-api-collection/releases/tag/v26C)
-[![API Coverage](https://img.shields.io/badge/Coverage-100%25%20(485%20Endpoints)-brightgreen?style=flat-square)](https://docs.oracle.com/en/cloud/saas/applications-common/26c/farca/rest-endpoints.html)
+[![Release](https://img.shields.io/badge/Release-26D-0A85EA?style=flat-square)](https://github.com/saikumargudelly/oracle-fusion-rest-api-collection/releases/tag/v26D)
+[![API Coverage](https://img.shields.io/badge/Coverage-100%25%20(485%20Endpoints)-brightgreen?style=flat-square)](https://docs.oracle.com/en/cloud/saas/applications-common/26d/farca/rest-endpoints.html)
 [![Postman Schema](https://img.shields.io/badge/Postman-v2.1.0-FF6C37?style=flat-square&logo=postman&logoColor=white)](https://schema.getpostman.com/json/collection/v2.1.0/collection.json)
 [![License](https://img.shields.io/badge/License-MIT-gray?style=flat-square)](LICENSE)
 
-Production-aligned Postman collection providing 100% complete coverage (485 endpoints across 61 resource categories) for Oracle Fusion Cloud Applications Common Features Update **26C** (Release 26C).
+Production-aligned Postman collection providing 100% complete coverage (485 endpoints across 61 resource categories) for Oracle Fusion Cloud Applications Common Features Update **26D** (Release 26D).
 
 ---
 
