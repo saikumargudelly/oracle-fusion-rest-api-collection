@@ -1,0 +1,1030 @@
+(() => {
+  'use strict';
+
+  const STORAGE_KEYS = {
+    CREDS: 'of_wb_creds',
+    REMEMBER: 'of_wb_remember',
+    SIDEBAR_W: 'of_wb_sidebar_w',
+    PANE_RATIO: 'of_wb_pane_ratio',
+    SPLIT_DIR: 'of_wb_split_dir',
+    SIDEBAR_COLLAPSED: 'of_wb_sidebar_collapsed',
+    CUSTOM_EPS: 'of_wb_custom_endpoints_v1'
+  };
+
+  const state = {
+    collection: null,
+    endpoints: [],
+    customEndpoints: [],
+    categories: [],
+    activeEndpoint: null,
+    authMode: 'basic',
+    creds: {
+      baseUrl: '',
+      username: '',
+      password: '',
+      bearerToken: '',
+      version: '11.13.18.05',
+      restFrameworkVersion: '4',
+      proxyUrl: ''
+    },
+    rememberLocal: false,
+    pathParams: {},
+    queryParams: [],
+    headers: [],
+    bodyText: '',
+    lastResponseText: '',
+    codeLang: 'curl',
+    splitDir: 'horizontal'
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  const els = {
+    topProgress: $('top-progress'),
+    sidebarToggle: $('sidebar-toggle'),
+    versionBadge: $('version-badge'),
+    connPill: $('conn-pill'),
+    connStatusDot: $('conn-status-dot'),
+    connPodLabel: $('conn-pod-label'),
+    connAuthLabel: $('conn-auth-label'),
+    connDrawer: $('conn-drawer'),
+    inputBaseUrl: $('input-base-url'),
+    authModeBasic: $('auth-mode-basic'),
+    authModeBearer: $('auth-mode-bearer'),
+    basicFields: $('basic-fields'),
+    bearerFields: $('bearer-fields'),
+    inputUsername: $('input-username'),
+    inputPassword: $('input-password'),
+    inputBearer: $('input-bearer'),
+    inputVersion: $('input-version'),
+    inputFwVersion: $('input-fw-version'),
+    inputProxyUrl: $('input-proxy-url'),
+    chkRemember: $('chk-remember'),
+    btnClearCreds: $('btn-clear-creds'),
+    btnTestConn: $('btn-test-conn'),
+    testConnResult: $('test-conn-result'),
+    workbench: $('workbench'),
+    sidebar: $('sidebar'),
+    sidebarSearch: $('sidebar-search'),
+    btnNewEp: $('btn-new-ep'),
+    endpointCount: $('endpoint-count'),
+    btnCollapseAll: $('btn-collapse-all'),
+    collectionTree: $('collection-tree'),
+    splitterSidebar: $('splitter-sidebar'),
+    splitterPanes: $('splitter-panes'),
+    requestPane: $('request-pane'),
+    responsePane: $('response-pane'),
+    reqMethodBadge: $('req-method-badge'),
+    reqMethodSelect: $('req-method-select'),
+    reqUrlDisplay: $('req-url-display'),
+    reqUrlInput: $('req-url-input'),
+    btnSend: $('btn-send'),
+    btnCloneEp: $('btn-clone-ep'),
+    btnCodeDrawer: $('btn-code-drawer'),
+    reqMetaBar: $('req-meta-bar'),
+    reqTitle: $('req-title'),
+    reqTitleInput: $('req-title-input'),
+    reqCategory: $('req-category'),
+    btnDeleteEp: $('btn-delete-ep'),
+    badgePath: $('badge-path'),
+    badgeQuery: $('badge-query'),
+    badgeHeaders: $('badge-headers'),
+    pathParamsList: $('path-params-list'),
+    queryParamsList: $('query-params-list'),
+    headersList: $('headers-list'),
+    btnPrettifyJson: $('btn-prettify-json'),
+    reqBodyEditor: $('req-body-editor'),
+    reqDocsContent: $('req-docs-content'),
+    resStatusBadge: $('res-status-badge'),
+    resLatency: $('res-latency'),
+    resSize: $('res-size'),
+    btnSplitToggle: $('btn-split-toggle'),
+    btnCopyRes: $('btn-copy-res'),
+    btnDownloadRes: $('btn-download-res'),
+    corsBanner: $('cors-banner'),
+    btnDismissCors: $('btn-dismiss-cors'),
+    corsProxyCmd: $('cors-proxy-cmd'),
+    btnCopyProxyCmd: $('btn-copy-proxy-cmd'),
+    btnUseProxyRetry: $('btn-use-proxy-retry'),
+    btnCorsCopyCurl: $('btn-cors-copy-curl'),
+    responseEmpty: $('response-empty'),
+    responseViewer: $('response-viewer'),
+    codeDrawer: $('code-drawer'),
+    btnCopyCode: $('btn-copy-code'),
+    btnCloseCode: $('btn-close-code'),
+    codeSnippetPre: $('code-snippet-pre'),
+    toastContainer: $('toast-container')
+  };
+
+  function toast(msg) {
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    els.toastContainer.appendChild(el);
+    setTimeout(() => el.remove(), 2600);
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  function slugify(str) {
+    return str.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  }
+
+  async function fetchJsonWithFallback(filename) {
+    const candidates = [
+      `./${filename}`,
+      `../${filename}`,
+      `https://raw.githubusercontent.com/saikumargudelly/oracle-fusion-rest-api-collection/main/${filename}`
+    ];
+    for (const url of candidates) {
+      try {
+        const res = await fetch(url);
+        if (res.ok) return await res.json();
+      } catch (_) {
+        // try next
+      }
+    }
+    throw new Error(`Unable to load ${filename}`);
+  }
+
+  function loadCreds() {
+    state.rememberLocal = localStorage.getItem(STORAGE_KEYS.REMEMBER) === 'true';
+    els.chkRemember.checked = state.rememberLocal;
+    const raw = state.rememberLocal
+      ? localStorage.getItem(STORAGE_KEYS.CREDS)
+      : sessionStorage.getItem(STORAGE_KEYS.CREDS);
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        Object.assign(state.creds, parsed.creds || {});
+        state.authMode = parsed.authMode || 'basic';
+      } catch (_) {}
+    }
+    syncCredsToInputs();
+    if (!state.creds.baseUrl) {
+      els.connDrawer.classList.remove('hidden');
+      els.connPill.setAttribute('aria-expanded', 'true');
+    }
+  }
+
+  function saveCreds() {
+    const payload = JSON.stringify({ creds: state.creds, authMode: state.authMode });
+    localStorage.setItem(STORAGE_KEYS.REMEMBER, String(state.rememberLocal));
+    if (state.rememberLocal) {
+      localStorage.setItem(STORAGE_KEYS.CREDS, payload);
+      sessionStorage.removeItem(STORAGE_KEYS.CREDS);
+    } else {
+      sessionStorage.setItem(STORAGE_KEYS.CREDS, payload);
+      localStorage.removeItem(STORAGE_KEYS.CREDS);
+    }
+    updateConnPill();
+  }
+
+  function syncCredsToInputs() {
+    els.inputBaseUrl.value = state.creds.baseUrl;
+    els.inputUsername.value = state.creds.username;
+    els.inputPassword.value = state.creds.password;
+    els.inputBearer.value = state.creds.bearerToken;
+    els.inputVersion.value = state.creds.version || '11.13.18.05';
+    els.inputFwVersion.value = state.creds.restFrameworkVersion || '4';
+    els.inputProxyUrl.value = state.creds.proxyUrl || '';
+    setAuthMode(state.authMode, false);
+    updateConnPill();
+  }
+
+  function setAuthMode(mode, persist = true) {
+    state.authMode = mode;
+    els.authModeBasic.classList.toggle('active', mode === 'basic');
+    els.authModeBearer.classList.toggle('active', mode === 'bearer');
+    els.basicFields.classList.toggle('hidden', mode !== 'basic');
+    els.bearerFields.classList.toggle('hidden', mode !== 'bearer');
+    if (persist) saveCreds();
+    renderUrlDisplay();
+    renderCodeSnippet();
+  }
+
+  function normalizePodUrl(val) {
+    const trimmed = val.trim().replace(/\/+$/, '');
+    if (!trimmed) return '';
+    if (/^https?:\/\//i.test(trimmed)) return trimmed;
+    if (trimmed.includes('.')) return `https://${trimmed}`;
+    return `https://${trimmed}.fa.ocs.oraclecloud.com`;
+  }
+
+  function updateConnPill() {
+    const base = state.creds.baseUrl;
+    let podLabel = 'Not configured';
+    if (base) {
+      try {
+        podLabel = new URL(base).hostname.split('.')[0];
+      } catch (_) {
+        podLabel = base;
+      }
+    }
+    els.connPodLabel.textContent = podLabel;
+    els.connAuthLabel.textContent = state.authMode === 'basic' ? 'Basic' : 'Bearer';
+  }
+
+  function flattenCollection(items, catPath = []) {
+    const result = [];
+    for (const item of items || []) {
+      if (Array.isArray(item.item)) {
+        result.push(...flattenCollection(item.item, [...catPath, item.name]));
+      } else if (item.request) {
+        const category = catPath.join(' / ') || 'General';
+        const method = (item.request.method || 'GET').toUpperCase();
+        const rawUrl = typeof item.request.url === 'string'
+          ? item.request.url
+          : (item.request.url?.raw || '');
+        const slug = slugify(`${category}-${method}-${item.name}`);
+        result.push({
+          id: slug,
+          name: item.name,
+          category,
+          topCategory: catPath[0] || 'General',
+          method,
+          rawUrl,
+          request: item.request
+        });
+      }
+    }
+    return result;
+  }
+
+  function loadCustomEndpoints() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.CUSTOM_EPS);
+      state.customEndpoints = raw ? JSON.parse(raw) : [];
+    } catch (_) {
+      state.customEndpoints = [];
+    }
+  }
+
+  function saveCustomEndpoints() {
+    localStorage.setItem(STORAGE_KEYS.CUSTOM_EPS, JSON.stringify(state.customEndpoints));
+  }
+
+  function exportCustomCollection() {
+    const col = {
+      info: {
+        name: 'Oracle Fusion Custom Endpoints',
+        schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json'
+      },
+      item: state.customEndpoints.map((ep) => ({
+        name: ep.name,
+        request: ep.request
+      }))
+    };
+    const blob = new Blob([JSON.stringify(col, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'oracle-fusion-custom.postman_collection.json';
+    a.click();
+    toast('Exported custom collection');
+  }
+
+  function createEmptyEndpoint() {
+    const id = `custom-${Date.now()}`;
+    const ep = {
+      id,
+      name: 'Untitled Request',
+      category: 'Custom',
+      topCategory: 'Custom',
+      method: 'GET',
+      rawUrl: '{{baseUrl}}/',
+      isCustom: true,
+      request: {
+        method: 'GET',
+        header: [{ key: 'Accept', value: 'application/json', type: 'text' }],
+        url: { raw: '{{baseUrl}}/', host: ['{{baseUrl}}'], path: [''], query: [], variable: [] },
+        body: { mode: 'raw', raw: '' },
+        description: 'Local custom request.'
+      }
+    };
+    state.customEndpoints.unshift(ep);
+    saveCustomEndpoints();
+    renderSidebar(els.sidebarSearch.value);
+    selectEndpoint(ep);
+    toast('Created new request');
+  }
+
+  function cloneEndpoint(sourceEp) {
+    if (!sourceEp) return;
+    const reqClone = JSON.parse(JSON.stringify(sourceEp.request));
+    const id = `custom-${Date.now()}`;
+    const ep = {
+      id,
+      name: `${sourceEp.name} (Copy)`,
+      category: 'Custom',
+      topCategory: 'Custom',
+      method: sourceEp.method,
+      rawUrl: sourceEp.rawUrl,
+      isCustom: true,
+      request: reqClone
+    };
+    state.customEndpoints.unshift(ep);
+    saveCustomEndpoints();
+    renderSidebar(els.sidebarSearch.value);
+    selectEndpoint(ep);
+    toast('Cloned to Custom');
+  }
+
+  function deleteCustomEndpoint(ep) {
+    if (!ep?.isCustom) return;
+    state.customEndpoints = state.customEndpoints.filter((item) => item.id !== ep.id);
+    saveCustomEndpoints();
+    renderSidebar(els.sidebarSearch.value);
+    const next = state.customEndpoints[0] || state.endpoints[0];
+    if (next) selectEndpoint(next);
+    toast('Endpoint deleted');
+  }
+
+  function renderSidebar(filter = '') {
+    const q = filter.trim().toLowerCase();
+    const matches = (ep) =>
+      ep.name.toLowerCase().includes(q) ||
+      ep.category.toLowerCase().includes(q) ||
+      ep.method.toLowerCase().includes(q) ||
+      ep.rawUrl.toLowerCase().includes(q);
+
+    const filteredCustom = q ? state.customEndpoints.filter(matches) : state.customEndpoints;
+    const filteredOfficial = q ? state.endpoints.filter(matches) : state.endpoints;
+
+    els.endpointCount.textContent = `${filteredCustom.length + filteredOfficial.length} endpoints`;
+
+    const groups = new Map();
+    for (const ep of filteredOfficial) {
+      if (!groups.has(ep.topCategory)) groups.set(ep.topCategory, []);
+      groups.get(ep.topCategory).push(ep);
+    }
+
+    const frag = document.createDocumentFragment();
+
+    if (filteredCustom.length > 0) {
+      const customGroup = document.createElement('div');
+      customGroup.className = 'cat-group';
+      const headerRow = document.createElement('div');
+      headerRow.className = 'cat-header-row';
+      const headerBtn = document.createElement('button');
+      headerBtn.type = 'button';
+      headerBtn.className = 'cat-header';
+      headerBtn.innerHTML = `<span>Custom</span><span class="cat-count">${filteredCustom.length}</span>`;
+      const exportBtn = document.createElement('button');
+      exportBtn.type = 'button';
+      exportBtn.className = 'btn btn-ghost btn-sm btn-export-custom';
+      exportBtn.textContent = 'Export Custom';
+      exportBtn.addEventListener('click', exportCustomCollection);
+      headerRow.appendChild(headerBtn);
+      headerRow.appendChild(exportBtn);
+
+      const itemsWrap = document.createElement('div');
+      itemsWrap.className = 'cat-items';
+      headerBtn.addEventListener('click', () => itemsWrap.classList.toggle('hidden'));
+
+      for (const ep of filteredCustom) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `ep-item${state.activeEndpoint?.id === ep.id ? ' active' : ''}`;
+        btn.dataset.id = ep.id;
+        btn.innerHTML = `<span class="method-micro method-${ep.method.toLowerCase()}">${ep.method}</span><span class="ep-name">${escapeHtml(ep.name)}</span><span class="ep-clone-hover" title="Clone">Clone</span>`;
+        btn.querySelector('.ep-clone-hover').addEventListener('click', (e) => {
+          e.stopPropagation();
+          cloneEndpoint(ep);
+        });
+        btn.addEventListener('click', () => selectEndpoint(ep));
+        itemsWrap.appendChild(btn);
+      }
+      customGroup.appendChild(headerRow);
+      customGroup.appendChild(itemsWrap);
+      frag.appendChild(customGroup);
+    }
+
+    for (const [catName, eps] of groups.entries()) {
+      const groupEl = document.createElement('div');
+      groupEl.className = 'cat-group';
+
+      const headerBtn = document.createElement('button');
+      headerBtn.type = 'button';
+      headerBtn.className = 'cat-header';
+      headerBtn.innerHTML = `<span>${escapeHtml(catName)}</span><span class="cat-count">${eps.length}</span>`;
+
+      const itemsWrap = document.createElement('div');
+      itemsWrap.className = 'cat-items';
+      if (!q && groups.size > 8) itemsWrap.classList.add('hidden');
+
+      headerBtn.addEventListener('click', () => {
+        itemsWrap.classList.toggle('hidden');
+      });
+
+      for (const ep of eps) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `ep-item${state.activeEndpoint?.id === ep.id ? ' active' : ''}`;
+        btn.dataset.id = ep.id;
+        btn.innerHTML = `<span class="method-micro method-${ep.method.toLowerCase()}">${ep.method}</span><span class="ep-name">${escapeHtml(ep.name)}</span><span class="ep-clone-hover" title="Clone">Clone</span>`;
+        btn.querySelector('.ep-clone-hover').addEventListener('click', (e) => {
+          e.stopPropagation();
+          cloneEndpoint(ep);
+        });
+        btn.addEventListener('click', () => selectEndpoint(ep));
+        itemsWrap.appendChild(btn);
+      }
+
+      groupEl.appendChild(headerBtn);
+      groupEl.appendChild(itemsWrap);
+      frag.appendChild(groupEl);
+    }
+
+    els.collectionTree.innerHTML = '';
+    els.collectionTree.appendChild(frag);
+  }
+
+  function selectEndpoint(ep, updateHash = true) {
+    state.activeEndpoint = ep;
+    if (updateHash) {
+      history.replaceState(null, '', `#endpoint=${ep.id}`);
+    }
+
+    document.querySelectorAll('.ep-item.active').forEach((el) => el.classList.remove('active'));
+    const activeBtn = els.collectionTree.querySelector(`.ep-item[data-id="${CSS.escape(ep.id)}"]`);
+    if (activeBtn) {
+      activeBtn.classList.add('active');
+      activeBtn.closest('.cat-items')?.classList.remove('hidden');
+    }
+
+    const isCustom = Boolean(ep.isCustom);
+    els.reqMethodBadge.classList.toggle('hidden', isCustom);
+    els.reqMethodSelect.classList.toggle('hidden', !isCustom);
+    els.reqUrlDisplay.classList.toggle('hidden', isCustom);
+    els.reqUrlInput.classList.toggle('hidden', !isCustom);
+    els.reqTitle.classList.toggle('hidden', isCustom);
+    els.reqTitleInput.classList.toggle('hidden', !isCustom);
+    els.btnDeleteEp.classList.toggle('hidden', !isCustom);
+
+    els.reqMethodBadge.textContent = ep.method;
+    els.reqMethodBadge.className = `method-badge method-${ep.method.toLowerCase()}${isCustom ? ' hidden' : ''}`;
+    els.reqMethodSelect.value = ep.method;
+    els.reqUrlInput.value = ep.rawUrl;
+    els.reqTitleInput.value = ep.name;
+
+    els.reqMetaBar.classList.remove('hidden');
+    els.reqTitle.textContent = ep.name;
+    els.reqCategory.textContent = ep.category;
+    els.btnSend.disabled = false;
+    els.btnCloneEp.disabled = false;
+    els.btnCodeDrawer.disabled = false;
+
+    // Extract path params (:param and {{param}} excluding baseUrl/version)
+    state.pathParams = {};
+    const urlObj = typeof ep.request.url === 'object' ? ep.request.url : {};
+    (urlObj.variable || []).forEach((v) => {
+      state.pathParams[v.key] = v.value || '';
+    });
+    const colonMatches = ep.rawUrl.match(/:([a-zA-Z0-9_]+)/g) || [];
+    colonMatches.forEach((m) => {
+      const key = m.slice(1);
+      if (!(key in state.pathParams)) state.pathParams[key] = '';
+    });
+
+    // Query params
+    state.queryParams = (urlObj.query || []).map((q) => ({
+      key: q.key || '',
+      value: q.value || '',
+      enabled: !q.disabled
+    }));
+
+    // Headers
+    state.headers = (ep.request.header || []).map((h) => ({
+      key: h.key || '',
+      value: h.value || '',
+      enabled: !h.disabled
+    }));
+
+    // Body
+    state.bodyText = ep.request.body?.raw || '';
+    els.reqBodyEditor.value = state.bodyText;
+
+    // Docs
+    els.reqDocsContent.textContent = ep.request.description || 'No documentation provided.';
+
+    renderParamEditors();
+    renderUrlDisplay();
+    renderCodeSnippet();
+  }
+
+  function renderParamEditors() {
+    const pathKeys = Object.keys(state.pathParams);
+    els.badgePath.textContent = pathKeys.length;
+    els.pathParamsList.innerHTML = pathKeys.length === 0
+      ? '<div class="muted-label">No path parameters</div>'
+      : '';
+    pathKeys.forEach((key) => {
+      const row = document.createElement('div');
+      row.className = 'kv-row no-check';
+      row.innerHTML = `<input type="text" class="mono" value="${escapeHtml(key)}" readonly /><input type="text" class="mono" value="${escapeHtml(state.pathParams[key])}" placeholder="Value" />`;
+      row.querySelectorAll('input')[1].addEventListener('input', (e) => {
+        state.pathParams[key] = e.target.value;
+        renderUrlDisplay();
+        renderCodeSnippet();
+      });
+      els.pathParamsList.appendChild(row);
+    });
+
+    els.badgeQuery.textContent = state.queryParams.filter((q) => q.enabled).length;
+    els.queryParamsList.innerHTML = state.queryParams.length === 0
+      ? '<div class="muted-label">No query parameters</div>'
+      : '';
+    state.queryParams.forEach((qp) => {
+      const row = document.createElement('div');
+      row.className = 'kv-row';
+      row.innerHTML = `<input type="checkbox" ${qp.enabled ? 'checked' : ''} /><input type="text" class="mono" value="${escapeHtml(qp.key)}" /><input type="text" class="mono" value="${escapeHtml(qp.value)}" placeholder="Value" />`;
+      const [chk, kIn, vIn] = row.querySelectorAll('input');
+      chk.addEventListener('change', () => {
+        qp.enabled = chk.checked;
+        els.badgeQuery.textContent = state.queryParams.filter((q) => q.enabled).length;
+        renderUrlDisplay();
+        renderCodeSnippet();
+      });
+      kIn.addEventListener('input', () => { qp.key = kIn.value; renderUrlDisplay(); renderCodeSnippet(); });
+      vIn.addEventListener('input', () => { qp.value = vIn.value; renderUrlDisplay(); renderCodeSnippet(); });
+      els.queryParamsList.appendChild(row);
+    });
+
+    els.badgeHeaders.textContent = state.headers.filter((h) => h.enabled).length;
+    els.headersList.innerHTML = '';
+    state.headers.forEach((hd) => {
+      const row = document.createElement('div');
+      row.className = 'kv-row';
+      row.innerHTML = `<input type="checkbox" ${hd.enabled ? 'checked' : ''} /><input type="text" class="mono" value="${escapeHtml(hd.key)}" /><input type="text" class="mono" value="${escapeHtml(hd.value)}" />`;
+      const [chk, kIn, vIn] = row.querySelectorAll('input');
+      chk.addEventListener('change', () => { hd.enabled = chk.checked; renderCodeSnippet(); });
+      kIn.addEventListener('input', () => { hd.key = kIn.value; renderCodeSnippet(); });
+      vIn.addEventListener('input', () => { hd.value = vIn.value; renderCodeSnippet(); });
+      els.headersList.appendChild(row);
+    });
+  }
+
+  function resolveUrl(useProxy = false) {
+    if (!state.activeEndpoint) return '';
+    let url = state.activeEndpoint.rawUrl.split('?')[0];
+    const base = state.creds.baseUrl || '{{baseUrl}}';
+    url = url.replace(/\{\{baseUrl\}\}/g, base);
+    url = url.replace(/\{\{version\}\}/g, state.creds.version || '11.13.18.05');
+    for (const [k, v] of Object.entries(state.pathParams)) {
+      url = url.replace(new RegExp(`:${k}\\b`, 'g'), encodeURIComponent(v || `:${k}`));
+    }
+    const activeQuery = state.queryParams.filter((q) => q.enabled && q.key);
+    if (activeQuery.length) {
+      const qs = activeQuery.map((q) => `${encodeURIComponent(q.key)}=${encodeURIComponent(q.value)}`).join('&');
+      url += `?${qs}`;
+    }
+    if (useProxy && state.creds.proxyUrl && state.creds.baseUrl && url.startsWith(state.creds.baseUrl)) {
+      const proxy = state.creds.proxyUrl.replace(/\/+$/, '');
+      url = proxy + url.slice(state.creds.baseUrl.length);
+    }
+    return url;
+  }
+
+  function renderUrlDisplay() {
+    if (!state.activeEndpoint) return;
+    const resolved = resolveUrl(false);
+    const html = escapeHtml(resolved).replace(
+      /(\{\{[^}]+\}\}|:[a-zA-Z0-9_]+)/g,
+      '<span class="var-token" title="Unresolved variable">$1</span>'
+    );
+    els.reqUrlDisplay.innerHTML = html;
+    els.reqUrlDisplay.title = resolved;
+  }
+
+  function buildHeaders() {
+    const out = {};
+    for (const h of state.headers) {
+      if (!h.enabled || !h.key) continue;
+      out[h.key] = h.value.replace(/\{\{restFrameworkVersion\}\}/g, state.creds.restFrameworkVersion || '4');
+    }
+    if (state.authMode === 'basic' && (state.creds.username || state.creds.password)) {
+      out['Authorization'] = `Basic ${btoa(`${state.creds.username}:${state.creds.password}`)}`;
+    } else if (state.authMode === 'bearer' && state.creds.bearerToken) {
+      out['Authorization'] = `Bearer ${state.creds.bearerToken}`;
+    }
+    return out;
+  }
+
+  function highlightJson(text) {
+    try {
+      const formatted = JSON.stringify(JSON.parse(text), null, 2);
+      return escapeHtml(formatted).replace(
+        /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
+        (match) => {
+          let cls = 'json-num';
+          if (/^"/.test(match)) {
+            cls = /:$/.test(match) ? 'json-key' : 'json-str';
+          } else if (/true|false/.test(match)) {
+            cls = 'json-bool';
+          } else if (/null/.test(match)) {
+            cls = 'json-null';
+          }
+          return `<span class="${cls}">${match}</span>`;
+        }
+      );
+    } catch (_) {
+      return escapeHtml(text);
+    }
+  }
+
+  async function sendRequest() {
+    if (!state.activeEndpoint) return;
+    if (!state.creds.baseUrl) {
+      els.connDrawer.classList.remove('hidden');
+      els.inputBaseUrl.focus();
+      toast('Enter a Fusion Base URL first');
+      return;
+    }
+
+    els.corsBanner.classList.add('hidden');
+    els.topProgress.className = 'top-progress active';
+    const url = resolveUrl(true);
+    const headers = buildHeaders();
+    const method = state.activeEndpoint.method;
+    const opts = { method, headers };
+    if (!['GET', 'HEAD'].includes(method) && els.reqBodyEditor.value.trim()) {
+      opts.body = els.reqBodyEditor.value;
+      if (!headers['Content-Type']) headers['Content-Type'] = 'application/json';
+    }
+
+    const t0 = performance.now();
+    try {
+      const res = await fetch(url, opts);
+      const elapsed = Math.round(performance.now() - t0);
+      const text = await res.text();
+      state.lastResponseText = text;
+      const kb = (new Blob([text]).size / 1024).toFixed(2);
+
+      els.resStatusBadge.textContent = `${res.status} ${res.statusText}`;
+      els.resStatusBadge.className = `status-pill ${res.ok ? 'status-2xx' : 'status-4xx'}`;
+      els.resLatency.textContent = `${elapsed} ms`;
+      els.resSize.textContent = `${kb} KB`;
+      els.resStatusBadge.classList.remove('hidden');
+      els.resLatency.classList.remove('hidden');
+      els.resSize.classList.remove('hidden');
+
+      els.responseEmpty.classList.add('hidden');
+      els.responseViewer.classList.remove('hidden');
+      els.responseViewer.innerHTML = highlightJson(text);
+      els.btnCopyRes.disabled = false;
+      els.btnDownloadRes.disabled = false;
+      els.connStatusDot.className = `status-dot ${res.ok ? 'status-ok' : 'status-err'}`;
+    } catch (err) {
+      els.connStatusDot.className = 'status-dot status-err';
+      els.corsProxyCmd.textContent = `npx local-cors-proxy --proxyUrl ${state.creds.baseUrl} --port 8010`;
+      els.corsBanner.classList.remove('hidden');
+      toast('Request blocked (CORS or network error)');
+    } finally {
+      els.topProgress.className = 'top-progress done';
+      setTimeout(() => { els.topProgress.className = 'top-progress'; }, 250);
+    }
+  }
+
+  async function testConnection() {
+    if (!state.creds.baseUrl) {
+      toast('Enter a Base URL first');
+      return;
+    }
+    els.testConnResult.textContent = 'Testing...';
+    const base = state.creds.proxyUrl
+      ? state.creds.proxyUrl.replace(/\/+$/, '')
+      : state.creds.baseUrl;
+    const url = `${base}/fscmRestApi/resources/${state.creds.version || '11.13.18.05'}/currencies?limit=1`;
+    const headers = buildHeaders();
+    const t0 = performance.now();
+    try {
+      const res = await fetch(url, { method: 'GET', headers });
+      const ms = Math.round(performance.now() - t0);
+      els.testConnResult.textContent = `${res.status} ${res.statusText} · ${ms}ms`;
+      els.connStatusDot.className = `status-dot ${res.ok ? 'status-ok' : 'status-err'}`;
+      toast(res.ok ? `Connected · ${ms}ms` : `HTTP ${res.status}`);
+    } catch (_) {
+      els.testConnResult.textContent = 'CORS / Network Error';
+      els.connStatusDot.className = 'status-dot status-err';
+      els.corsProxyCmd.textContent = `npx local-cors-proxy --proxyUrl ${state.creds.baseUrl} --port 8010`;
+      els.corsBanner.classList.remove('hidden');
+    }
+  }
+
+  function renderCodeSnippet() {
+    if (!state.activeEndpoint) return;
+    const url = resolveUrl(false);
+    const method = state.activeEndpoint.method;
+    const headers = buildHeaders();
+    const body = els.reqBodyEditor.value.trim();
+
+    if (state.codeLang === 'curl') {
+      const lines = [`curl -X ${method} "${url}"`];
+      for (const [k, v] of Object.entries(headers)) {
+        lines.push(`  -H "${k}: ${v}"`);
+      }
+      if (!['GET', 'HEAD'].includes(method) && body) {
+        lines.push(`  -d '${body.replace(/'/g, "'\\''")}'`);
+      }
+      els.codeSnippetPre.textContent = lines.join(' \\\n');
+    } else if (state.codeLang === 'fetch') {
+      const opts = { method, headers };
+      if (!['GET', 'HEAD'].includes(method) && body) opts.body = body;
+      els.codeSnippetPre.textContent = `const res = await fetch("${url}", ${JSON.stringify(opts, null, 2)});\nconst data = await res.json();\nconsole.log(data);`;
+    } else {
+      const pyHeaders = JSON.stringify(headers, null, 2);
+      els.codeSnippetPre.textContent = `import requests\n\nres = requests.request(\n  "${method}",\n  "${url}",\n  headers=${pyHeaders}\n)\nprint(res.status_code, res.json())`;
+    }
+  }
+
+  function initSplitters() {
+    const savedW = localStorage.getItem(STORAGE_KEYS.SIDEBAR_W);
+    if (savedW) els.sidebar.style.width = `${savedW}px`;
+    if (localStorage.getItem(STORAGE_KEYS.SIDEBAR_COLLAPSED) === 'true') {
+      els.sidebar.classList.add('collapsed');
+    }
+    const savedDir = localStorage.getItem(STORAGE_KEYS.SPLIT_DIR) || 'horizontal';
+    setSplitDir(savedDir, false);
+
+    let dragTarget = null;
+    els.splitterSidebar.addEventListener('mousedown', () => {
+      dragTarget = 'sidebar';
+      els.splitterSidebar.classList.add('dragging');
+    });
+    els.splitterPanes.addEventListener('mousedown', () => {
+      dragTarget = 'panes';
+      els.splitterPanes.classList.add('dragging');
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!dragTarget) return;
+      if (dragTarget === 'sidebar') {
+        const w = Math.max(180, Math.min(520, e.clientX));
+        els.sidebar.classList.remove('collapsed');
+        els.sidebar.style.width = `${w}px`;
+        localStorage.setItem(STORAGE_KEYS.SIDEBAR_W, String(w));
+      } else if (dragTarget === 'panes') {
+        const rect = els.requestPane.parentElement.getBoundingClientRect();
+        if (state.splitDir === 'horizontal') {
+          const pct = Math.max(25, Math.min(75, ((e.clientX - rect.left) / rect.width) * 100));
+          els.requestPane.style.flex = `0 0 ${pct}%`;
+          els.responsePane.style.flex = '1';
+        } else {
+          const pct = Math.max(25, Math.min(75, ((e.clientY - rect.top) / rect.height) * 100));
+          els.requestPane.style.flex = `0 0 ${pct}%`;
+          els.responsePane.style.flex = '1';
+        }
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (!dragTarget) return;
+      els.splitterSidebar.classList.remove('dragging');
+      els.splitterPanes.classList.remove('dragging');
+      dragTarget = null;
+    });
+  }
+
+  function setSplitDir(dir, persist = true) {
+    state.splitDir = dir;
+    els.workbench.classList.toggle('split-horizontal', dir === 'horizontal');
+    els.workbench.classList.toggle('split-vertical', dir === 'vertical');
+    els.splitterPanes.className = `splitter ${dir === 'horizontal' ? 'splitter-v' : 'splitter-h'}`;
+    els.btnSplitToggle.textContent = dir === 'horizontal' ? 'Vertical Split' : 'Horizontal Split';
+    els.requestPane.style.flex = '1';
+    els.responsePane.style.flex = '1';
+    if (persist) localStorage.setItem(STORAGE_KEYS.SPLIT_DIR, dir);
+  }
+
+  function bindEvents() {
+    els.sidebarToggle.addEventListener('click', () => {
+      els.sidebar.classList.toggle('collapsed');
+      localStorage.setItem(STORAGE_KEYS.SIDEBAR_COLLAPSED, String(els.sidebar.classList.contains('collapsed')));
+    });
+
+    els.connPill.addEventListener('click', () => {
+      const hidden = els.connDrawer.classList.toggle('hidden');
+      els.connPill.setAttribute('aria-expanded', String(!hidden));
+    });
+
+    els.inputBaseUrl.addEventListener('blur', () => {
+      const norm = normalizePodUrl(els.inputBaseUrl.value);
+      els.inputBaseUrl.value = norm;
+      state.creds.baseUrl = norm;
+      saveCreds();
+      renderUrlDisplay();
+      renderCodeSnippet();
+    });
+
+    [
+      [els.inputUsername, 'username'],
+      [els.inputPassword, 'password'],
+      [els.inputBearer, 'bearerToken'],
+      [els.inputVersion, 'version'],
+      [els.inputFwVersion, 'restFrameworkVersion'],
+      [els.inputProxyUrl, 'proxyUrl']
+    ].forEach(([el, key]) => {
+      el.addEventListener('input', () => {
+        state.creds[key] = el.value.trim();
+        saveCreds();
+        renderUrlDisplay();
+        renderCodeSnippet();
+      });
+    });
+
+    els.authModeBasic.addEventListener('click', () => setAuthMode('basic'));
+    els.authModeBearer.addEventListener('click', () => setAuthMode('bearer'));
+
+    els.chkRemember.addEventListener('change', () => {
+      state.rememberLocal = els.chkRemember.checked;
+      saveCreds();
+    });
+
+    els.btnClearCreds.addEventListener('click', () => {
+      state.creds = { baseUrl: '', username: '', password: '', bearerToken: '', version: '11.13.18.05', restFrameworkVersion: '4', proxyUrl: '' };
+      sessionStorage.removeItem(STORAGE_KEYS.CREDS);
+      localStorage.removeItem(STORAGE_KEYS.CREDS);
+      syncCredsToInputs();
+      toast('Credentials cleared');
+    });
+
+    els.btnTestConn.addEventListener('click', testConnection);
+    els.btnNewEp.addEventListener('click', createEmptyEndpoint);
+    els.btnCloneEp.addEventListener('click', () => cloneEndpoint(state.activeEndpoint));
+    els.btnDeleteEp.addEventListener('click', () => deleteCustomEndpoint(state.activeEndpoint));
+
+    els.reqMethodSelect.addEventListener('change', () => {
+      if (!state.activeEndpoint?.isCustom) return;
+      state.activeEndpoint.method = els.reqMethodSelect.value;
+      state.activeEndpoint.request.method = els.reqMethodSelect.value;
+      saveCustomEndpoints();
+      renderSidebar(els.sidebarSearch.value);
+      renderCodeSnippet();
+    });
+
+    els.reqTitleInput.addEventListener('input', () => {
+      if (!state.activeEndpoint?.isCustom) return;
+      state.activeEndpoint.name = els.reqTitleInput.value || 'Untitled Request';
+      saveCustomEndpoints();
+      renderSidebar(els.sidebarSearch.value);
+    });
+
+    els.reqUrlInput.addEventListener('input', () => {
+      if (!state.activeEndpoint?.isCustom) return;
+      const raw = els.reqUrlInput.value;
+      state.activeEndpoint.rawUrl = raw;
+      if (typeof state.activeEndpoint.request.url === 'object') {
+        state.activeEndpoint.request.url.raw = raw;
+      } else {
+        state.activeEndpoint.request.url = raw;
+      }
+      const colonMatches = raw.match(/:([a-zA-Z0-9_]+)/g) || [];
+      const nextParams = {};
+      colonMatches.forEach((m) => {
+        const k = m.slice(1);
+        nextParams[k] = state.pathParams[k] || '';
+      });
+      state.pathParams = nextParams;
+      saveCustomEndpoints();
+      renderParamEditors();
+      renderCodeSnippet();
+    });
+
+    els.sidebarSearch.addEventListener('input', (e) => renderSidebar(e.target.value));
+    els.btnCollapseAll.addEventListener('click', () => {
+      els.collectionTree.querySelectorAll('.cat-items').forEach((el) => el.classList.add('hidden'));
+    });
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
+        btn.classList.add('active');
+        $(`tab-${btn.dataset.tab}`).classList.add('active');
+      });
+    });
+
+    els.btnPrettifyJson.addEventListener('click', () => {
+      try {
+        els.reqBodyEditor.value = JSON.stringify(JSON.parse(els.reqBodyEditor.value), null, 2);
+      } catch (_) {
+        toast('Invalid JSON body');
+      }
+    });
+
+    els.reqBodyEditor.addEventListener('input', renderCodeSnippet);
+    els.btnSend.addEventListener('click', sendRequest);
+    els.btnSplitToggle.addEventListener('click', () => {
+      setSplitDir(state.splitDir === 'horizontal' ? 'vertical' : 'horizontal');
+    });
+
+    els.btnCopyRes.addEventListener('click', () => {
+      navigator.clipboard.writeText(state.lastResponseText);
+      toast('Copied response');
+    });
+
+    els.btnDownloadRes.addEventListener('click', () => {
+      const blob = new Blob([state.lastResponseText], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${state.activeEndpoint?.id || 'response'}.json`;
+      a.click();
+    });
+
+    els.btnCodeDrawer.addEventListener('click', () => {
+      els.codeDrawer.classList.toggle('hidden');
+      renderCodeSnippet();
+    });
+    els.btnCloseCode.addEventListener('click', () => els.codeDrawer.classList.add('hidden'));
+    els.btnCopyCode.addEventListener('click', () => {
+      navigator.clipboard.writeText(els.codeSnippetPre.textContent);
+      toast(`Copied ${state.codeLang.toUpperCase()}`);
+    });
+
+    els.codeDrawer.querySelectorAll('.seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        els.codeDrawer.querySelectorAll('.seg-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.codeLang = btn.dataset.lang;
+        renderCodeSnippet();
+      });
+    });
+
+    els.btnDismissCors.addEventListener('click', () => els.corsBanner.classList.add('hidden'));
+    els.btnCopyProxyCmd.addEventListener('click', () => {
+      navigator.clipboard.writeText(els.corsProxyCmd.textContent);
+      toast('Copied proxy command');
+    });
+    els.btnUseProxyRetry.addEventListener('click', () => {
+      state.creds.proxyUrl = 'http://localhost:8010/proxy';
+      els.inputProxyUrl.value = state.creds.proxyUrl;
+      saveCreds();
+      sendRequest();
+    });
+    els.btnCorsCopyCurl.addEventListener('click', () => {
+      state.codeLang = 'curl';
+      renderCodeSnippet();
+      navigator.clipboard.writeText(els.codeSnippetPre.textContent);
+      toast('Copied cURL');
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        sendRequest();
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        els.sidebarSearch.focus();
+      } else if (e.altKey && e.key.toLowerCase() === 'n') {
+        e.preventDefault();
+        createEmptyEndpoint();
+      } else if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+        e.preventDefault();
+        els.sidebarSearch.focus();
+      } else if (e.key === '[' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+        els.sidebarToggle.click();
+      } else if (e.key === 'Escape') {
+        els.codeDrawer.classList.add('hidden');
+        els.connDrawer.classList.add('hidden');
+      }
+    });
+  }
+
+  async function init() {
+    loadCreds();
+    loadCustomEndpoints();
+    initSplitters();
+    bindEvents();
+
+    try {
+      const [col, env] = await Promise.all([
+        fetchJsonWithFallback('oracle-fusion.postman_collection.json'),
+        fetchJsonWithFallback('oracle-fusion.postman_environment.json').catch(() => null)
+      ]);
+      state.collection = col;
+      const verMatch = (col.info?.name || '').match(/\(([^)]+)\)/);
+      if (verMatch) els.versionBadge.textContent = verMatch[1];
+
+      if (env?.values && !state.creds.restFrameworkVersion) {
+        const fw = env.values.find((v) => v.key === 'restFrameworkVersion');
+        if (fw?.value) state.creds.restFrameworkVersion = fw.value;
+      }
+
+      state.endpoints = flattenCollection(col.item);
+      renderSidebar();
+
+      const hashId = location.hash.replace(/^#endpoint=/, '');
+      const initial = state.endpoints.find((e) => e.id === hashId) || state.endpoints[0];
+      if (initial) selectEndpoint(initial, false);
+    } catch (err) {
+      els.collectionTree.innerHTML = `<div class="muted-label" style="padding:12px;">Failed to load collection: ${escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  init();
+})();

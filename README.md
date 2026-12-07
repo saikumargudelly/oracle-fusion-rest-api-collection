@@ -7,6 +7,8 @@
 
 Production-aligned Postman collection providing 100% complete coverage (485 endpoints across 61 resource categories) for Oracle Fusion Cloud Applications Common Features Update **26D** (Release 26D).
 
+> **[Open Live API Workbench](https://saikumargudelly.github.io/oracle-fusion-rest-api-collection/)** — Zero-backend, 100% client-side REST API explorer & runner hosted on GitHub Pages. Use your Fusion Pod URL (`fa-xxxx-dev1` or full URL), Basic/Bearer auth, or a local CORS proxy (`npx local-cors-proxy --proxyUrl <baseUrl> --port 8010`).
+
 ---
 
 ## Downloads
