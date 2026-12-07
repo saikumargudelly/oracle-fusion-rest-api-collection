@@ -132,6 +132,21 @@
     toastContainer: $('toast-container')
   };
 
+  function storageGet(key, fallback = null) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function storageSet(key, val) {
+    try {
+      localStorage.setItem(key, JSON.stringify(val));
+    } catch (_) {}
+  }
+
   function toast(msg) {
     const el = document.createElement('div');
     el.className = 'toast';
@@ -273,23 +288,14 @@
   }
 
   function loadHistory() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEYS.HISTORY);
-      state.history = raw ? JSON.parse(raw) : [];
-    } catch (_) {
-      state.history = [];
-    }
+    state.history = storageGet(STORAGE_KEYS.HISTORY, []);
     els.historyCount.textContent = state.history.length;
   }
 
   function saveHistory() {
     state.history = state.history.slice(0, 20);
     els.historyCount.textContent = state.history.length;
-    try {
-      localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(state.history));
-    } catch (_) {
-      // Handle quota exceeded or private browsing gracefully
-    }
+    storageSet(STORAGE_KEYS.HISTORY, state.history);
   }
 
   function recordHistory(entry) {
@@ -413,16 +419,11 @@
   }
 
   function loadCustomEndpoints() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEYS.CUSTOM_EPS);
-      state.customEndpoints = raw ? JSON.parse(raw) : [];
-    } catch (_) {
-      state.customEndpoints = [];
-    }
+    state.customEndpoints = storageGet(STORAGE_KEYS.CUSTOM_EPS, []);
   }
 
   function saveCustomEndpoints() {
-    localStorage.setItem(STORAGE_KEYS.CUSTOM_EPS, JSON.stringify(state.customEndpoints));
+    storageSet(STORAGE_KEYS.CUSTOM_EPS, state.customEndpoints);
   }
 
   function exportCustomCollection() {

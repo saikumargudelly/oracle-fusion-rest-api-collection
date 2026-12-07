@@ -67,30 +67,34 @@
         </div>
         <div class="field-group field-pw">
           <label for="input-password">Password</label>
-          <div class="pw-input-box">
-            <input id="input-password" type="password" class="mono" placeholder="Password" autocomplete="off" />
-            <span id="btn-toggle-pw" role="button" tabindex="0" class="pw-eye-icon" title="Show/Hide Password" aria-label="Show/Hide Password">
-              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
-                <path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8s-2.5 4.5-6.5 4.5S1.5 8 1.5 8z" />
-                <circle cx="8" cy="8" r="2" />
-              </svg>
-            </span>
-          </div>
+          <form onsubmit="return false" style="display:contents">
+            <div class="pw-input-box">
+              <input id="input-password" type="password" class="mono" placeholder="Password" autocomplete="off" />
+              <span id="btn-toggle-pw" role="button" tabindex="0" class="pw-eye-icon" title="Show/Hide Password" aria-label="Show/Hide Password">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8s-2.5 4.5-6.5 4.5S1.5 8 1.5 8z" />
+                  <circle cx="8" cy="8" r="2" />
+                </svg>
+              </span>
+            </div>
+          </form>
         </div>
       </div>
 
       <div id="bearer-fields" class="auth-fields hidden">
         <div class="field-group field-token">
           <label for="input-bearer">Token</label>
-          <div class="pw-input-box">
-            <input id="input-bearer" type="password" class="mono" placeholder="Paste Bearer token" autocomplete="off" />
-            <span role="button" tabindex="0" class="pw-eye-icon" title="Show/Hide Token" aria-label="Show/Hide Token" onclick="const i=this.previousElementSibling;i.type=i.type==='password'?'text':'password'">
-              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
-                <path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8s-2.5 4.5-6.5 4.5S1.5 8 1.5 8z" />
-                <circle cx="8" cy="8" r="2" />
-              </svg>
-            </span>
-          </div>
+          <form onsubmit="return false" style="display:contents">
+            <div class="pw-input-box">
+              <input id="input-bearer" type="password" class="mono" placeholder="Paste Bearer token" autocomplete="off" />
+              <span role="button" tabindex="0" class="pw-eye-icon" title="Show/Hide Token" aria-label="Show/Hide Token" onclick="const i=this.previousElementSibling;i.type=i.type==='password'?'text':'password'">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8s-2.5 4.5-6.5 4.5S1.5 8 1.5 8z" />
+                  <circle cx="8" cy="8" r="2" />
+                </svg>
+              </span>
+            </div>
+          </form>
         </div>
       </div>
 

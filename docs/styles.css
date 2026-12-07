@@ -90,6 +90,7 @@ html, body {
   font-weight: 600;
   font-size: 14px;
   letter-spacing: -0.02em;
+  white-space: nowrap;
 }
 
 .version-badge {
@@ -107,6 +108,7 @@ html, body {
   color: var(--text-muted);
   border-left: 1px solid var(--border);
   padding-left: 10px;
+  white-space: nowrap;
 }
 
 .conn-pill {
@@ -1026,6 +1028,7 @@ input:focus, select:focus, textarea:focus {
 .metric {
   font-size: 11px;
   color: var(--text-muted);
+  white-space: nowrap;
 }
 
 .response-body-wrap {
