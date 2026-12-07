@@ -91,6 +91,7 @@
     badgeQuery: $('badge-query'),
     badgeHeaders: $('badge-headers'),
     pathParamsList: $('path-params-list'),
+    btnAddQueryParam: $('btn-add-query-param'),
     queryParamsList: $('query-params-list'),
     headersList: $('headers-list'),
     btnPrettifyJson: $('btn-prettify-json'),
@@ -932,6 +933,13 @@
         btn.classList.add('active');
         $(`tab-${btn.dataset.tab}`).classList.add('active');
       });
+    });
+
+    els.btnAddQueryParam.addEventListener('click', () => {
+      state.queryParams.push({ key: '', value: '', enabled: true });
+      renderParamEditors();
+      renderUrlDisplay();
+      renderCodeSnippet();
     });
 
     els.btnPrettifyJson.addEventListener('click', () => {
