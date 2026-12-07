@@ -751,6 +751,9 @@ input:focus, textarea:focus {
   padding: 12px;
 }
 
+.tab-panel { display: none; height: 100%; }
+.tab-panel.active { display: flex; flex-direction: column; }
+
 .res-tab-btn {
   background: transparent;
   border: none;
