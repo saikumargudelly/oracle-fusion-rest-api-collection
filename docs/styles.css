@@ -608,11 +608,11 @@ input:focus, textarea:focus {
   text-align: center;
 }
 
-.method-get { color: var(--get); border-color: rgba(56, 189, 248, 0.3); }
-.method-post { color: var(--post); border-color: rgba(52, 211, 153, 0.3); }
-.method-patch { color: var(--patch); border-color: rgba(251, 191, 36, 0.3); }
-.method-put { color: var(--put); border-color: rgba(167, 139, 250, 0.3); }
-.method-delete { color: var(--delete); border-color: rgba(248, 113, 113, 0.3); }
+.method-get { color: var(--get); border-color: rgba(56, 189, 248, 0.28); }
+.method-post { color: var(--post); border-color: rgba(52, 211, 153, 0.28); }
+.method-patch { color: var(--patch); border-color: rgba(251, 191, 36, 0.28); }
+.method-put { color: var(--put); border-color: rgba(167, 139, 250, 0.28); }
+.method-delete { color: var(--delete); border-color: rgba(248, 113, 113, 0.28); }
 
 /* Splitters */
 .splitter {
@@ -694,6 +694,11 @@ input:focus, textarea:focus {
   background: rgba(251, 191, 36, 0.10);
   padding: 0 3px;
   border-radius: 3px;
+}
+
+.var-token.var-unset {
+  color: #F87171;
+  background: rgba(248, 113, 113, 0.12);
 }
 
 .req-meta-bar {
@@ -979,6 +984,16 @@ input:focus, textarea:focus {
   line-height: 1.55;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+.json-ln {
+  display: inline-block;
+  width: 36px;
+  margin-right: 12px;
+  text-align: right;
+  color: #52525B;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
 }
 
 .json-key { color: var(--text-muted); }

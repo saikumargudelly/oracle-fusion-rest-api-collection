@@ -747,10 +747,25 @@
 
   function renderUrlDisplay() {
     if (!state.activeEndpoint) return;
+    const raw = state.activeEndpoint.rawUrl.split('?')[0];
     const resolved = resolveUrl(false);
-    const html = escapeHtml(resolved).replace(
+
+    const resolveToken = (token) => {
+      if (token === '{{baseUrl}}') return state.creds.baseUrl || '';
+      if (token === '{{version}}') return state.creds.version || '11.13.18.05';
+      if (token.startsWith(':')) return state.pathParams[token.slice(1)] || '';
+      return '';
+    };
+
+    const html = escapeHtml(raw).replace(
       /(\{\{[^}]+\}\}|:[a-zA-Z0-9_]+)/g,
-      '<span class="var-token" title="Unresolved variable">$1</span>'
+      (tok) => {
+        const val = resolveToken(tok);
+        if (val) {
+          return `<span class="var-token" title="${escapeHtml(tok)} = ${escapeHtml(val)}">${escapeHtml(val)}</span>`;
+        }
+        return `<span class="var-token var-unset" title="${escapeHtml(tok)} is unset">${tok}</span>`;
+      }
     );
     els.reqUrlDisplay.innerHTML = html;
     els.reqUrlDisplay.title = resolved;
@@ -773,7 +788,7 @@
   function highlightJson(text) {
     try {
       const formatted = JSON.stringify(JSON.parse(text), null, 2);
-      return escapeHtml(formatted).replace(
+      const highlighted = escapeHtml(formatted).replace(
         /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
         (match) => {
           let cls = 'json-num';
@@ -787,6 +802,10 @@
           return `<span class="${cls}">${match}</span>`;
         }
       );
+      return highlighted
+        .split('\n')
+        .map((line, i) => `<span class="json-ln">${i + 1}</span>${line}`)
+        .join('\n');
     } catch (_) {
       return escapeHtml(text);
     }
@@ -934,6 +953,11 @@
     }
     const savedDir = localStorage.getItem(STORAGE_KEYS.SPLIT_DIR) || 'vertical';
     setSplitDir(savedDir, false);
+    const savedRatio = localStorage.getItem(STORAGE_KEYS.PANE_RATIO);
+    if (savedRatio) {
+      els.requestPane.style.flex = `0 0 ${savedRatio}%`;
+      els.responsePane.style.flex = '1';
+    }
 
     let dragTarget = null;
     els.splitterSidebar.addEventListener('mousedown', () => {
@@ -958,10 +982,12 @@
           const pct = Math.max(25, Math.min(75, ((e.clientX - rect.left) / rect.width) * 100));
           els.requestPane.style.flex = `0 0 ${pct}%`;
           els.responsePane.style.flex = '1';
+          localStorage.setItem(STORAGE_KEYS.PANE_RATIO, pct.toFixed(2));
         } else {
           const pct = Math.max(25, Math.min(75, ((e.clientY - rect.top) / rect.height) * 100));
           els.requestPane.style.flex = `0 0 ${pct}%`;
           els.responsePane.style.flex = '1';
+          localStorage.setItem(STORAGE_KEYS.PANE_RATIO, pct.toFixed(2));
         }
       }
     });
