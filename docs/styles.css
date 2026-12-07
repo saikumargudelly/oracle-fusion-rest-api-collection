@@ -187,6 +187,44 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
+}
+
+.pw-input-box {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  box-sizing: border-box;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.pw-input-box:focus-within {
+  border-color: var(--border-strong);
+}
+
+.pw-input-box input {
+  border: none !important;
+  background: transparent !important;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 4px 0 8px;
+}
+
+.pw-eye-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 7px;
+  color: var(--text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.pw-eye-icon:hover {
+  color: var(--text);
 }
 
 .field-group label {
