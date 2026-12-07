@@ -1058,7 +1058,7 @@
     els.btnTogglePw.addEventListener('click', () => {
       const isPw = els.inputPassword.type === 'password';
       els.inputPassword.type = isPw ? 'text' : 'password';
-      els.btnTogglePw.textContent = isPw ? 'Hide' : 'Show';
+      els.btnTogglePw.setAttribute('aria-pressed', String(isPw));
     });
 
     document.querySelectorAll('.res-tab-btn').forEach((btn) => {
