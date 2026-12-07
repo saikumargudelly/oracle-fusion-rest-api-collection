@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src *; img-src 'self' data:; object-src 'none'; base-uri 'self';" />
   <title>Oracle Fusion Cloud REST API Workbench</title>
   <link rel="icon" type="image/svg+xml" sizes="any"
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cstyle%3E.b%7Bfill:%2309090B%7D.f%7Bfill:%23FAFAFA%7D@media(prefers-color-scheme:dark)%7B.b%7Bfill:%23FAFAFA%7D.f%7Bfill:%2309090B%7D%7D%3C/style%3E%3Crect class='b' width='32' height='32' rx='4'/%3E%3Cpath class='f' d='M5 7h9v3H5zm-2 3h3v4H3zm2 4h7v3H5zm6 3h3v4h-3zm-8 4h9v3H3zM19 7h10v3H19zm-2 3h3v11h-3zm5 4h7v3h-7zm4 3h3v4h-3zm-7 4h10v3H19z'/%3E%3C/svg%3E" />
@@ -87,7 +88,7 @@
           <form onsubmit="return false" style="display:contents">
             <div class="pw-input-box">
               <input id="input-bearer" type="password" class="mono" placeholder="Paste Bearer token" autocomplete="off" />
-              <span role="button" tabindex="0" class="pw-eye-icon" title="Show/Hide Token" aria-label="Show/Hide Token" onclick="const i=this.previousElementSibling;i.type=i.type==='password'?'text':'password'">
+              <span id="btn-toggle-bearer" role="button" tabindex="0" class="pw-eye-icon" title="Show/Hide Token" aria-label="Show/Hide Token">
                 <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
                   <path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8s-2.5 4.5-6.5 4.5S1.5 8 1.5 8z" />
                   <circle cx="8" cy="8" r="2" />
@@ -264,9 +265,9 @@
               <button id="btn-use-proxy-retry" type="button" class="btn btn-secondary btn-sm">Set Proxy to http://localhost:8010/proxy &amp; Retry</button>
             </div>
             <div class="cors-option">
-              <div class="cors-option-label">2. Oracle Fusion Admin (Permanent Fix)</div>
+              <div class="cors-option-label">2. Local Launcher or Oracle Fusion Admin</div>
               <p class="cors-admin-note">
-                Add <code>https://saikumargudelly.github.io</code> to the <code>ORA_CORS_ORIGINS</code> profile option and enable <code>CORS_ACCESS_CONTROL_ALLOW_CREDENTIALS</code>.
+                Run <code>python3 serve.py</code> (macOS/Linux) or <code>python serve.py</code> (Windows) locally, or add <code id="cors-origin-text">your origin</code> to <code>ORA_CORS_ORIGINS</code> and enable <code>CORS_ACCESS_CONTROL_ALLOW_CREDENTIALS</code>.
               </p>
             </div>
             <div class="cors-option">

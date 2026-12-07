@@ -60,6 +60,7 @@
     inputPassword: $('input-password'),
     btnTogglePw: $('btn-toggle-pw'),
     inputBearer: $('input-bearer'),
+    btnToggleBearer: $('btn-toggle-bearer'),
     inputVersion: $('input-version'),
     inputFwVersion: $('input-fw-version'),
     inputProxyUrl: $('input-proxy-url'),
@@ -116,6 +117,7 @@
     btnCopyRes: $('btn-copy-res'),
     btnDownloadRes: $('btn-download-res'),
     corsBanner: $('cors-banner'),
+    corsOriginText: $('cors-origin-text'),
     btnDismissCors: $('btn-dismiss-cors'),
     corsProxyCmd: $('cors-proxy-cmd'),
     btnCopyProxyCmd: $('btn-copy-proxy-cmd'),
@@ -1066,6 +1068,13 @@
       els.btnTogglePw.setAttribute('aria-pressed', String(isPw));
     });
 
+    els.btnToggleBearer.addEventListener('click', () => {
+      const isPw = els.inputBearer.type === 'password';
+      els.inputBearer.type = isPw ? 'text' : 'password';
+      els.btnToggleBearer.innerHTML = isPw ? EYE_OFF : EYE_OPEN;
+      els.btnToggleBearer.setAttribute('aria-pressed', String(isPw));
+    });
+
     document.querySelectorAll('.res-tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.res-tab-btn').forEach((b) => b.classList.remove('active'));
@@ -1265,6 +1274,7 @@
   }
 
   async function init() {
+    els.corsOriginText.textContent = window.location.origin;
     loadCreds();
     loadCustomEndpoints();
     loadHistory();
