@@ -101,6 +101,10 @@
   <main id="workbench" class="workbench split-vertical">
     <aside id="sidebar" class="sidebar">
       <div class="sidebar-top">
+        <div class="segmented sidebar-tabs" role="tablist" aria-label="Sidebar View">
+          <button id="tab-sidebar-collection" type="button" class="seg-btn active" data-view="collection">Collection</button>
+          <button id="tab-sidebar-history" type="button" class="seg-btn" data-view="history">History (<span id="history-count">0</span>)</button>
+        </div>
         <div class="search-row">
           <div class="search-wrap">
             <input id="sidebar-search" type="text" placeholder="Filter endpoints, paths, methods..." autocomplete="off" spellcheck="false" />
@@ -114,6 +118,13 @@
         </div>
       </div>
       <nav id="collection-tree" class="collection-tree" aria-label="API Endpoints"></nav>
+      <div id="history-panel" class="history-panel hidden" aria-label="Request History">
+        <div id="history-list" class="history-list"></div>
+        <div class="history-footer">
+          <span class="muted-label">Stored locally in browser storage (max 20 runs).</span>
+          <button id="btn-clear-history" type="button" class="btn btn-ghost btn-sm">Clear History</button>
+        </div>
+      </div>
     </aside>
 
     <div id="splitter-sidebar" class="splitter splitter-v" role="separator" aria-orientation="vertical" tabindex="0"></div>

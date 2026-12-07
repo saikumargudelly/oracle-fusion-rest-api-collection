@@ -8,13 +8,16 @@
     PANE_RATIO: 'of_wb_pane_ratio',
     SPLIT_DIR: 'of_wb_split_dir_v2',
     SIDEBAR_COLLAPSED: 'of_wb_sidebar_collapsed',
-    CUSTOM_EPS: 'of_wb_custom_endpoints_v1'
+    CUSTOM_EPS: 'of_wb_custom_endpoints_v1',
+    HISTORY: 'fusion_workbench_history_v1'
   };
 
   const state = {
     collection: null,
     endpoints: [],
     customEndpoints: [],
+    history: [],
+    sidebarView: 'collection',
     categories: [],
     activeEndpoint: null,
     authMode: 'basic',
@@ -67,6 +70,12 @@
     workbench: $('workbench'),
     sidebar: $('sidebar'),
     sidebarSearch: $('sidebar-search'),
+    tabSidebarCollection: $('tab-sidebar-collection'),
+    tabSidebarHistory: $('tab-sidebar-history'),
+    historyCount: $('history-count'),
+    historyPanel: $('history-panel'),
+    historyList: $('history-list'),
+    btnClearHistory: $('btn-clear-history'),
     btnNewEp: $('btn-new-ep'),
     endpointCount: $('endpoint-count'),
     btnCollapseAll: $('btn-collapse-all'),
@@ -258,6 +267,146 @@
       }
     }
     return result;
+  }
+
+  function loadHistory() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.HISTORY);
+      state.history = raw ? JSON.parse(raw) : [];
+    } catch (_) {
+      state.history = [];
+    }
+    els.historyCount.textContent = state.history.length;
+  }
+
+  function saveHistory() {
+    state.history = state.history.slice(0, 20);
+    els.historyCount.textContent = state.history.length;
+    try {
+      localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(state.history));
+    } catch (_) {
+      // Handle quota exceeded or private browsing gracefully
+    }
+  }
+
+  function recordHistory(entry) {
+    state.history.unshift({
+      id: `hist-${Date.now()}`,
+      method: entry.method,
+      name: entry.name,
+      rawUrl: entry.rawUrl,
+      resolvedPath: entry.resolvedPath,
+      pathParams: { ...state.pathParams },
+      queryParams: JSON.parse(JSON.stringify(state.queryParams)),
+      bodyText: entry.bodyText || '',
+      status: entry.status,
+      statusText: entry.statusText || '',
+      latency: entry.latency,
+      responsePreview: (entry.responsePreview || '').slice(0, 16384),
+      timestamp: Date.now()
+    });
+    saveHistory();
+    renderHistory(els.sidebarSearch.value);
+  }
+
+  function formatRelativeTime(ts) {
+    const sec = Math.max(1, Math.floor((Date.now() - ts) / 1000));
+    if (sec < 60) return `${sec}s ago`;
+    const min = Math.floor(sec / 60);
+    if (min < 60) return `${min}m ago`;
+    const hr = Math.floor(min / 60);
+    if (hr < 24) return `${hr}h ago`;
+    return `${Math.floor(hr / 24)}d ago`;
+  }
+
+  function renderHistory(filter = '') {
+    const q = filter.trim().toLowerCase();
+    const items = q
+      ? state.history.filter((h) =>
+          h.name.toLowerCase().includes(q) ||
+          h.method.toLowerCase().includes(q) ||
+          h.resolvedPath.toLowerCase().includes(q) ||
+          String(h.status).toLowerCase().includes(q)
+        )
+      : state.history;
+
+    els.historyList.innerHTML = items.length === 0
+      ? '<div class="muted-label" style="padding:12px;">No history runs yet.</div>'
+      : '';
+
+    items.forEach((h) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'history-item';
+      const isErr = h.status === 'ERR' || Number(h.status) >= 400;
+      btn.innerHTML = `
+        <div class="history-row-top">
+          <span class="method-micro method-${h.method.toLowerCase()}">${h.method}</span>
+          <span class="history-name">${escapeHtml(h.name)}</span>
+          <span class="history-save-btn" title="Save to Custom">Save to Custom</span>
+        </div>
+        <div class="history-row-meta mono">
+          <span class="status-pill ${isErr ? 'status-4xx' : 'status-2xx'}">${h.status}</span>
+          <span>${h.latency}ms</span>
+          <span>${formatRelativeTime(h.timestamp)}</span>
+        </div>
+      `;
+      btn.querySelector('.history-save-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        cloneEndpoint({
+          name: h.name,
+          method: h.method,
+          rawUrl: h.rawUrl,
+          request: {
+            method: h.method,
+            header: [{ key: 'Accept', value: 'application/json', type: 'text' }],
+            url: {
+              raw: h.rawUrl,
+              query: (h.queryParams || []).map((qp) => ({ key: qp.key, value: qp.value, disabled: !qp.enabled })),
+              variable: Object.entries(h.pathParams || {}).map(([k, v]) => ({ key: k, value: v }))
+            },
+            body: { mode: 'raw', raw: h.bodyText || '' },
+            description: `Saved from history (${h.resolvedPath})`
+          }
+        });
+      });
+      btn.addEventListener('click', () => {
+        selectEndpoint({
+          id: h.id,
+          name: h.name,
+          category: 'History',
+          topCategory: 'History',
+          method: h.method,
+          rawUrl: h.rawUrl,
+          isCustom: false,
+          request: {
+            method: h.method,
+            header: [{ key: 'Accept', value: 'application/json', type: 'text' }],
+            url: {
+              raw: h.rawUrl,
+              query: (h.queryParams || []).map((qp) => ({ key: qp.key, value: qp.value, disabled: !qp.enabled })),
+              variable: Object.entries(h.pathParams || {}).map(([k, v]) => ({ key: k, value: v }))
+            },
+            body: { mode: 'raw', raw: h.bodyText || '' },
+            description: `Historical run (${new Date(h.timestamp).toLocaleString()})`
+          }
+        }, false);
+        if (h.responsePreview) {
+          state.lastResponseText = h.responsePreview;
+          els.responseEmpty.classList.add('hidden');
+          els.responseViewer.classList.remove('hidden');
+          els.responseViewer.innerHTML = highlightJson(h.responsePreview);
+          els.resStatusBadge.textContent = `${h.status} ${h.statusText}`.trim();
+          els.resStatusBadge.className = `status-pill ${isErr ? 'status-4xx' : 'status-2xx'}`;
+          els.resStatusBadge.classList.remove('hidden');
+          els.resLatency.textContent = `${h.latency} ms`;
+          els.resLatency.classList.remove('hidden');
+          els.btnCopyRes.disabled = false;
+          els.btnDownloadRes.disabled = false;
+        }
+      });
+      els.historyList.appendChild(btn);
+    });
   }
 
   function loadCustomEndpoints() {
@@ -690,11 +839,33 @@
       els.btnCopyRes.disabled = false;
       els.btnDownloadRes.disabled = false;
       els.connStatusDot.className = `status-dot ${res.ok ? 'status-ok' : 'status-err'}`;
+      recordHistory({
+        method,
+        name: state.activeEndpoint.name,
+        rawUrl: state.activeEndpoint.rawUrl,
+        resolvedPath: url,
+        bodyText: opts.body || '',
+        status: res.status,
+        statusText: res.statusText,
+        latency: elapsed,
+        responsePreview: text
+      });
     } catch (err) {
       els.connStatusDot.className = 'status-dot status-err';
       els.corsProxyCmd.textContent = `npx local-cors-proxy --proxyUrl ${state.creds.baseUrl} --port 8010`;
       els.corsBanner.classList.remove('hidden');
       toast('Request blocked (CORS or network error)');
+      recordHistory({
+        method,
+        name: state.activeEndpoint.name,
+        rawUrl: state.activeEndpoint.rawUrl,
+        resolvedPath: url,
+        bodyText: opts.body || '',
+        status: 'ERR',
+        statusText: 'CORS/Network Error',
+        latency: Math.round(performance.now() - t0),
+        responsePreview: ''
+      });
     } finally {
       els.topProgress.className = 'top-progress done';
       setTimeout(() => { els.topProgress.className = 'top-progress'; }, 250);
@@ -921,7 +1092,31 @@
       renderCodeSnippet();
     });
 
-    els.sidebarSearch.addEventListener('input', (e) => renderSidebar(e.target.value));
+    els.sidebarSearch.addEventListener('input', (e) => {
+      renderSidebar(e.target.value);
+      renderHistory(e.target.value);
+    });
+    els.tabSidebarCollection.addEventListener('click', () => {
+      state.sidebarView = 'collection';
+      els.tabSidebarCollection.classList.add('active');
+      els.tabSidebarHistory.classList.remove('active');
+      els.collectionTree.classList.remove('hidden');
+      els.historyPanel.classList.add('hidden');
+    });
+    els.tabSidebarHistory.addEventListener('click', () => {
+      state.sidebarView = 'history';
+      els.tabSidebarHistory.classList.add('active');
+      els.tabSidebarCollection.classList.remove('active');
+      els.historyPanel.classList.remove('hidden');
+      els.collectionTree.classList.add('hidden');
+      renderHistory(els.sidebarSearch.value);
+    });
+    els.btnClearHistory.addEventListener('click', () => {
+      state.history = [];
+      saveHistory();
+      renderHistory(els.sidebarSearch.value);
+      toast('History cleared');
+    });
     els.btnCollapseAll.addEventListener('click', () => {
       els.collectionTree.querySelectorAll('.cat-items').forEach((el) => el.classList.add('hidden'));
     });
@@ -1031,6 +1226,7 @@
   async function init() {
     loadCreds();
     loadCustomEndpoints();
+    loadHistory();
     initSplitters();
     bindEvents();
 
